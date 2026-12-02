@@ -687,6 +687,10 @@ main:has(.fab){padding-bottom:150px}
 .cp-dia input:checked+span{background:var(--accent);border-color:var(--accent);color:#fff}
 .cp-dia input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .cp-regras b{color:var(--ink)}
+.cp-campos .cp-alvo,.cp-campos .cp-alvo-hint{display:none}
+.cp-campos[data-tipo="pct"] .cp-alvo,.cp-campos[data-tipo="valor"] .cp-alvo{display:flex}
+.cp-campos[data-tipo="pct"] .cp-alvo-hint,.cp-campos[data-tipo="valor"] .cp-alvo-hint{display:block}
+.cp-campos{display:flex;flex-direction:column;gap:12px}
 
 /* ===== App do cliente ===== */
 #app{display:flex;flex-direction:column;height:100%}
@@ -1462,7 +1466,13 @@ function estadoCupom(subS, subC, desc5) {
   if (motivo) return { cp, ok: false, motivo, falta: 0, desc: 0 };
   const pend = pendenciaCupom(cp); if (pend) return { cp, ok: false, motivo: '', pend, falta: 0, desc: 0 };
   if (+cp.minimo > 0 && sub + 0.009 < +cp.minimo) return { cp, ok: false, motivo: '', falta: round2(+cp.minimo - sub), desc: 0 };
-  const base = Math.max(0, sub - desc5);
+  let base = Math.max(0, sub - desc5);
+  if (cp.alvoId && cp.tipo !== 'cookie') {   /* cupom de um item só */
+    let v = 0;
+    if (cp.alvoTipo === 'combo') { for (const l of cart.c) if (l.comboId === cp.alvoId) { const c = comboPub(l.comboId); if (c) v += c.preco * l.qtd; } base = v; }
+    else { const s0 = sabPub(cp.alvoId); v = s0 ? s0.preco * (cart.s[cp.alvoId] || 0) : 0; base = v - (temDesconto() ? round2(v * 0.05) : 0); }
+    if (!v) return { cp, ok: false, motivo: '', pend: cp.alvoNome ? `Este cupom vale para ${cp.alvoTipo === 'combo' ? 'o combo ' : 'o '}${cp.alvoNome}${cp.alvoTipo === 'combo' ? '' : ' (avulso)'}. Adicione ao carrinho para usar.` : 'O item deste cupom não está no cardápio agora.', falta: 0, desc: 0 };
+  }
   const desc = cp.tipo === 'pct' ? round2(base * (+cp.valor || 0) / 100) : cp.tipo === 'valor' ? round2(Math.min(+cp.valor || 0, base)) : 0;
   return { cp, ok: true, motivo: '', falta: 0, desc };
 }
@@ -2137,7 +2147,7 @@ function tCarrinho() {
 
   <section class="fs resumo"><div class="sum-tot"><span>Produtos</span><span class="money">${fmt(t.sub)}</span></div>
     ${t.desconto ? `<div class="sum-tot ok"><span>Desconto de 5% (pedido antecipado)</span><span class="money">− ${fmt(t.desconto)}</span></div>` : ''}
-    ${t.cupDesc ? `<div class="sum-tot ok"><span>Cupom ${esc(t.cup.cp.codigo)} (${t.cup.cp.tipo === 'pct' ? (+t.cup.cp.valor) + '%' : fmt(+t.cup.cp.valor)})</span><span class="money">− ${fmt(t.cupDesc)}</span></div>` : ''}
+    ${t.cupDesc ? `<div class="sum-tot ok"><span>Cupom ${esc(t.cup.cp.codigo)}${t.cup.cp.alvoId ? ` (${esc(t.cup.cp.descricao || '')})` : ` (${t.cup.cp.tipo === 'pct' ? (+t.cup.cp.valor) + '%' : fmt(+t.cup.cp.valor)})`}</span><span class="money">− ${fmt(t.cupDesc)}</span></div>` : ''}
     ${ck.tipo === 'entrega' ? `<div class="sum-tot"><span>Taxa de entrega</span><span class="money">${t.taxaPendente ? 'a confirmar' : t.taxa ? fmt(t.taxa) : '—'}</span></div>` : ''}
     <div class="sum-tot total"><span>Total</span><span class="money">${fmt(t.total)}${t.taxaPendente ? ' + taxa' : ''}</span></div></section>
   <p class="hint" style="text-align:center">Depois de enviado, para mudar data, horário ou endereço é só chamar no WhatsApp.</p>
