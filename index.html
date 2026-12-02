@@ -661,6 +661,21 @@ main:has(.fab){padding-bottom:150px}
 .op3:has(input[type=checkbox]:not(:checked)) .nm,.op3:has(input[type=checkbox]:not(:checked)) input:not([type=checkbox]){opacity:.5}
 .op3 input:not([type=checkbox]){border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px;font:inherit;font-size:15px;color:var(--ink)}
 .op3 input:not([type=checkbox]):focus{outline:2px solid var(--accent);outline-offset:1px}
+/* Cupons */
+.cupons3{display:grid;gap:12px}
+@media (min-width:700px){.cupons3{grid-template-columns:1fr 1fr}}
+.cupom3{position:relative;display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:18px;background:var(--surface);border:1.5px dashed var(--mel);box-shadow:0 1px 2px rgba(58,28,16,.06)}
+.cupom3.off{border-color:var(--line);opacity:.75}
+.cp-top{display:flex;align-items:center;gap:10px}
+.cp-cod{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;cursor:pointer;font:800 22px var(--f-display);letter-spacing:.06em;color:var(--ink);overflow:hidden;text-overflow:ellipsis;min-height:44px}
+.cp-da{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;color:var(--accent)}
+.cp-da svg{width:20px;height:20px;flex:none}
+.cp-regras{font-size:13px;color:var(--muted)}
+.cp-pe{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cp-usos{font-size:13px;color:var(--muted);font-weight:700}
+.cp-campos .cp-pct,.cp-campos .cp-valor,.cp-campos .cp-cookie{display:none}
+.cp-campos[data-tipo="pct"] .cp-pct,.cp-campos[data-tipo="valor"] .cp-valor{display:flex}
+.cp-campos[data-tipo="cookie"] .cp-cookie{display:grid}
 
 /* ===== App do cliente ===== */
 #app{display:flex;flex-direction:column;height:100%}
@@ -1081,6 +1096,29 @@ html[data-natal] .btn.primary:not(:disabled){background:linear-gradient(135deg,#
 /* barra do total no carrinho */
 .envio3 .tx b{font-size:17px}
 .cart-row .stepper button{width:44px;height:44px}.cart-row .stepper input{height:44px}
+/* Cupom no carrinho */
+.cup3 h3{margin-bottom:2px}
+.cup-in{display:flex;gap:8px}
+.cup-in input{flex:1;min-width:0;min-height:48px;border:1.5px dashed var(--gold);border-radius:14px;background:var(--surface);padding:0 14px;font:800 16px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.cup-in input::placeholder{font:500 14px var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted)}
+.cup-in .btn{min-height:48px}
+.cup-ok{display:flex;align-items:center;gap:10px;padding:10px 6px 10px 14px;border-radius:14px;border:1.5px dashed var(--gold);background:rgba(229,154,69,.10)}
+.cup-ok.off{opacity:.7}
+.cup-tag{display:inline-flex;align-items:center;gap:6px;font:800 16px var(--f-display);letter-spacing:.05em;color:var(--gold)}
+.cup-tag svg{width:18px;height:18px}
+.cup-d{flex:1;min-width:0;font-size:14px;font-weight:700}
+.cup-x{width:44px;height:44px;border:0;background:none;color:var(--muted);border-radius:12px;display:grid;place-items:center;cursor:pointer}
+.cup-x svg{width:18px;height:18px}
+.cup-msg{margin:8px 2px 0;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cup-msg svg{width:16px;height:16px}
+.cup-msg.bom{color:var(--ok);font-weight:700}
+.cup-msg.ruim{color:var(--bad);font-weight:700}
+.cup-esc{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.cup-op{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.cup-op.on{border-color:var(--gold);background:rgba(229,154,69,.08)}
+.cup-op .cr-img{width:40px;height:40px;flex:none}
+.cup-op .nm{flex:1;min-width:0;font-weight:700;font-size:14px}
+.cup-op .stepper button{width:40px;height:40px}
 
 </style>
 </head>
@@ -1328,6 +1366,7 @@ const comboPub = id => (C.loja && C.loja.combos || []).find(c => c.id === id);
 function usoPorSabor() {
   const m = {}; for (const [id, q] of Object.entries(cart.s)) m[id] = (m[id] || 0) + q;
   if (cart.b) m[cart.b] = (m[cart.b] || 0) + 1;
+  if (cart.cup && cart.cup.d && cart.cup.d.tipo === 'cookie' && cupomValeCookies()) for (const [id, q] of Object.entries(cookiesCupom())) m[id] = (m[id] || 0) + q;
   for (const l of cart.c) { const c = comboPub(l.comboId); if (!c) continue; if (c.tipo === 'livre') for (const [id, q] of Object.entries(l.escolha || {})) m[id] = (m[id] || 0) + q; else for (const i of c.itens) m[i.saborId] = (m[i.saborId] || 0) + i.qtd * l.qtd; }
   return m;
 }
@@ -1362,15 +1401,52 @@ function dispHtml(s, resta, noCarrinho) {
 }
 const sobra = id => { const s = sabPub(id); return s ? s.max - (usoPorSabor()[id] || 0) : 0; };
 function maxCombo(c) { if (c.tipo === 'livre') return Math.floor(c.itens ? 99 : 99); return Math.min(...c.itens.map(i => Math.floor(Math.max(0, sobra(i.saborId)) / i.qtd))); }
+/* ---------- cupons (criados no app; o site só lê o cupom cujo código o cliente digitou) ---------- */
+const codCupom = t => String(t || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]/g, '').slice(0, 20);
+async function buscarCupom(cod) { if (!db || !cod) return null; const d = await db.collection('cupons').doc(cod).get(); return d.exists ? d.data() : null; }
+function motivoCupom(cp) {
+  if (!cp) return '';
+  if (cp.ativo === false) return 'Este cupom não está valendo no momento.';
+  if (cp.validade && todayISO() > cp.validade) return 'Este cupom venceu.';
+  if (+cp.limite > 0 && (+cp.usados || 0) >= +cp.limite) return 'Este cupom já esgotou.';
+  if (cp.umPorCliente && Object.values(C.pedidos || {}).some(p => p.status !== 'cancelado' && p.cupom && p.cupom.codigo === cp.codigo)) return 'Você já usou este cupom.';
+  if (brindeNoCarrinho()) return 'O cupom não vale junto com o presente de aniversário.';
+  if (cp.tipo === 'cookie' && cp.saborId && !sabPub(cp.saborId)) return `O ${cp.saborNome || 'cookie'} deste cupom não está no cardápio agora.`;
+  return '';
+}
+/* cookies grátis do cupom: sabor fixo ou os que o cliente escolheu */
+function cookiesCupom() {
+  const cp = cart.cup && cart.cup.d; if (!cp || cp.tipo !== 'cookie') return {};
+  if (cp.saborId) return { [cp.saborId]: +cp.qtd || 1 };
+  const o = {}; for (const [id, q] of Object.entries(cart.cup.esc || {})) if (q > 0 && sabPub(id)) o[id] = q; return o;
+}
+/* situação do cupom agora: { cp, ok, motivo, falta, desc } */
+function estadoCupom(subS, subC, desc5) {
+  const cp = cart.cup && cart.cup.d; if (!cp) return null;
+  const sub = subS + subC, motivo = motivoCupom(cp);
+  if (motivo) return { cp, ok: false, motivo, falta: 0, desc: 0 };
+  if (+cp.minimo > 0 && sub + 0.009 < +cp.minimo) return { cp, ok: false, motivo: '', falta: round2(+cp.minimo - sub), desc: 0 };
+  const base = Math.max(0, sub - desc5);
+  const desc = cp.tipo === 'pct' ? round2(base * (+cp.valor || 0) / 100) : cp.tipo === 'valor' ? round2(Math.min(+cp.valor || 0, base)) : 0;
+  return { cp, ok: true, motivo: '', falta: 0, desc };
+}
+function cupomValeCookies() {
+  let subS = 0, subC = 0;
+  for (const [id, q] of Object.entries(cart.s)) { const s = sabPub(id); if (s) subS += s.preco * q; }
+  for (const l of cart.c) { const c = comboPub(l.comboId); if (c) subC += c.preco * l.qtd; }
+  const e = estadoCupom(subS, subC, temDesconto() ? round2(subS * 0.05) : 0); return !!(e && e.ok && e.cp.tipo === 'cookie');
+}
 function totais() {
   let subS = 0, subC = 0, n = 0;
   for (const [id, q] of Object.entries(cart.s)) { const s = sabPub(id); if (s) { subS += s.preco * q; n += q; } }
   for (const l of cart.c) { const c = comboPub(l.comboId); if (!c) continue; subC += c.preco * l.qtd; n += c.tipo === 'livre' ? Object.values(l.escolha || {}).reduce((a, b) => a + b, 0) : c.itens.reduce((a, i) => a + i.qtd, 0) * l.qtd; }
   if (brindeNoCarrinho()) n += 1;
   const desconto = temDesconto() ? round2(subS * 0.05) : 0;
+  const cup = estadoCupom(subS, subC, desconto); const cupDesc = cup && cup.ok ? cup.desc : 0;
+  if (cup && cup.ok && cup.cp.tipo === 'cookie') n += Object.values(cookiesCupom()).reduce((a, b) => a + b, 0);
   let taxa = 0, taxaPendente = false;
   if (ck.tipo === 'entrega') { const t = (C.loja.taxas || []).find(x => norm(x.bairro) === norm(dados.bairro)); if (t && !ck.bairroOutro) taxa = t.valor; else if (dados.bairro || ck.bairroOutro) taxaPendente = true; }
-  return { subS, subC, sub: subS + subC, desconto, taxa, taxaPendente, total: Math.max(0, subS + subC - desconto + taxa), n };
+  return { subS, subC, sub: subS + subC, desconto, cup, cupDesc, taxa, taxaPendente, total: Math.max(0, subS + subC - desconto - cupDesc + taxa), n };
 }
 
 /* ---------- Firebase ---------- */
@@ -1980,6 +2056,7 @@ function linhasCarrinho() {
   for (const [id, q] of Object.entries(cart.s)) { const s = sabPub(id); if (s && q) L.push({ k: 's:' + id, img: s.nome, nome: s.nome, sub: '', q, preco: s.preco, stepper: true, id, resta: sobra(id) }); }
   for (const l of cart.c) { const c = comboPub(l.comboId); if (!c) continue; L.push({ k: 'c:' + l.key, img: imgsCombo(c)[0] || '', combo: true, nome: c.nome, sub: c.tipo === 'livre' ? Object.entries(l.escolha).map(([i, q]) => `${q}× ${(sabPub(i) || {}).nome || ''}`).join(', ') : c.descricao, q: l.qtd, preco: c.preco, stepper: c.tipo !== 'livre', key: l.key, resta: c.tipo === 'livre' ? 0 : maxCombo(c) }); }
   const b = brindeNoCarrinho(); if (b) L.push({ k: 'b', img: b.nome, nome: b.nome, sub: 'Presente de aniversário', q: 1, preco: 0, brinde: true });
+  if (cart.cup && cupomValeCookies()) for (const [id, q] of Object.entries(cookiesCupom())) { const s = sabPub(id); if (s) L.push({ k: 'cp:' + id, img: s.nome, nome: `${q}× ${s.nome}`, sub: `Cupom ${cart.cup.d.codigo}`, q, preco: 0, brinde: true }); }
   return L;
 }
 function tCarrinho() {
@@ -1995,6 +2072,7 @@ function tCarrinho() {
     ${l.stepper ? `<div class="stepper"><button data-act="${l.id ? 'sq' : 'cq'}" data-id="${l.id || l.key}" data-d="-1" aria-label="Menos">${ic('minus')}</button><input readonly tabindex="-1" value="${l.q}"><button data-act="${l.id ? 'sq' : 'cq'}" data-id="${l.id || l.key}" data-d="1" aria-label="Mais" ${l.resta <= 0 ? 'disabled' : ''}>${ic('plus')}</button></div>` : `<button class="icon-btn" data-act="${l.brinde ? 'brm' : 'crm'}" data-id="${l.key || ''}" aria-label="Tirar ${esc(l.nome)}">${ic('x')}</button>`}
     <b class="money">${l.brinde ? 'Grátis' : fmt(l.q * l.preco)}</b></div>`).join('')}
     <button class="btn sm ghost" data-act="ir" data-t="cardapio">${ic('plus')} Adicionar mais</button></section>
+  ${blocoCupom(t)}
 
   <section class="fs"><h3>Seus dados</h3>
     <div class="grid2"><label class="fld"><span>Nome</span><input id="d-nome" value="${esc(dados.nome)}" autocomplete="name" placeholder="Nome e sobrenome"></label>
@@ -2019,11 +2097,30 @@ function tCarrinho() {
 
   <section class="fs resumo"><div class="sum-tot"><span>Produtos</span><span class="money">${fmt(t.sub)}</span></div>
     ${t.desconto ? `<div class="sum-tot ok"><span>Desconto de 5% (pedido antecipado)</span><span class="money">− ${fmt(t.desconto)}</span></div>` : ''}
+    ${t.cupDesc ? `<div class="sum-tot ok"><span>Cupom ${esc(t.cup.cp.codigo)} (${t.cup.cp.tipo === 'pct' ? (+t.cup.cp.valor) + '%' : fmt(+t.cup.cp.valor)})</span><span class="money">− ${fmt(t.cupDesc)}</span></div>` : ''}
     ${ck.tipo === 'entrega' ? `<div class="sum-tot"><span>Taxa de entrega</span><span class="money">${t.taxaPendente ? 'a confirmar' : t.taxa ? fmt(t.taxa) : '—'}</span></div>` : ''}
     <div class="sum-tot total"><span>Total</span><span class="money">${fmt(t.total)}${t.taxaPendente ? ' + taxa' : ''}</span></div></section>
   <p class="hint" style="text-align:center">Depois de enviado, para mudar data, horário ou endereço é só chamar no WhatsApp.</p>
   <p class="hint priv-nota">Usamos seus dados só para preparar e entregar o pedido. <a href="#privacidade" data-act="privacidade">Como cuidamos deles</a></p>
   <button class="btn primary enviar" data-act="enviar" ${C.enviando || !podePedir() ? 'disabled' : ''}>${C.enviando ? 'Enviando…' : `${ic('check')} Enviar pedido · ${fmt(t.total)}`}</button>`;
+}
+function blocoCupom(t) {
+  const c = cart.cup;
+  if (!(C.loja && C.loja.temCupons) && !(c && c.d)) return '';   /* o campo só aparece quando a loja tem cupom valendo */
+  if (!c || !c.d) return `<section class="fs cup3"><h3>Cupom</h3><div class="cup-in"><input id="d-cupom" value="${esc(C.cupDig != null ? C.cupDig : (c && c.digitado) || '')}" placeholder="Tem um código? Digite aqui" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"><button class="btn" data-act="cupom-aplicar" ${C.cupBusca ? 'disabled' : ''}>${C.cupBusca ? 'Conferindo…' : 'Aplicar'}</button></div>${c && c.erro ? `<p class="cup-msg ruim">${esc(c.erro)}</p>` : ''}</section>`;
+  const e = t.cup, cp = c.d;
+  let msg = '';
+  if (e.motivo) msg = `<p class="cup-msg ruim">${esc(e.motivo)}</p>`;
+  else if (e.falta) msg = `<p class="cup-msg">Faltam <b>${fmt(e.falta)}</b> em produtos para usar este cupom (mínimo ${fmt(+cp.minimo)}).</p>`;
+  else if (cp.tipo !== 'cookie') msg = `<p class="cup-msg bom">${ic('check')} Desconto de ${fmt(t.cupDesc)} aplicado.</p>`;
+  let escolha = '';
+  if (e.ok && cp.tipo === 'cookie' && !cp.saborId) {
+    const tot = +cp.qtd || 1, esc0 = c.esc || {}, ja = Object.values(esc0).reduce((a, b) => a + b, 0);
+    const opcoes = (C.loja.sabores || []).filter(s => s.max > 0 && (!s.natal || natalOn()));
+    escolha = `<p class="cup-msg ${ja === tot ? 'bom' : ''}">${ja === tot ? `${ic('check')} ${tot > 1 ? 'Cookies grátis escolhidos' : 'Cookie grátis escolhido'}.` : `Escolha ${tot > 1 ? `seus ${tot} cookies grátis` : 'seu cookie grátis'}: ${ja} de ${tot}`}</p>
+      <div class="cup-esc">${opcoes.map(s => { const q = esc0[s.id] || 0; const pode = ja < tot && sobra(s.id) > 0; return `<div class="cup-op ${q ? 'on' : ''}"><span class="cr-img">${imgSab(s.nome)}</span><span class="nm">${esc(s.nome)}</span>${q ? `<div class="stepper"><button data-act="cupom-esc" data-id="${s.id}" data-d="-1" aria-label="Menos ${esc(s.nome)}">${ic('minus')}</button><input readonly tabindex="-1" value="${q}"><button data-act="cupom-esc" data-id="${s.id}" data-d="1" aria-label="Mais ${esc(s.nome)}" ${pode ? '' : 'disabled'}>${ic('plus')}</button></div>` : `<button class="btn sm" data-act="cupom-esc" data-id="${s.id}" data-d="1" ${pode ? '' : 'disabled'}>Escolher</button>`}</div>`; }).join('')}</div>`;
+  } else if (e.ok && cp.tipo === 'cookie') msg = `<p class="cup-msg bom">${ic('check')} ${esc(cp.descricao || 'Cookie grátis')} no seu pedido.</p>`;
+  return `<section class="fs cup3"><h3>Cupom</h3><div class="cup-ok ${e.ok ? '' : 'off'}"><span class="cup-tag">${ic('tag')}<b>${esc(cp.codigo)}</b></span><span class="cup-d">${esc(cp.descricao || '')}</span><button class="cup-x" data-act="cupom-tirar" aria-label="Tirar o cupom">${ic('x')}</button></div>${msg}${escolha}</section>`;
 }
 const voltar = () => `<button class="btn sm ghost voltar" data-act="ir" data-t="cardapio">${ic('back')} Cardápio</button>`;
 function lerCampos() {
@@ -2048,6 +2145,15 @@ async function enviar() {
   if (faixasDe(ck.data).length && !ck.faixa) return erro(ck.tipo === 'retirada' ? 'Escolha o horário de retirada.' : 'Escolha o período da entrega.');
   if (ck.tipo === 'entrega' && !dados.bairro) return erro('Escolha o bairro.', 'd-bairro');
   if (ck.tipo === 'entrega' && dados.endereco.length < 5) return erro('Digite o endereço da entrega.', 'd-endereco');
+  if (cart.cup && cart.cup.d) {
+    const d = await buscarCupom(cart.cup.d.codigo).catch(() => undefined);
+    if (d === null) { cart.cup = null; salvar(); render(); return erro('Esse cupom não existe mais. Tiramos do pedido.'); }
+    if (d) { cart.cup.d = d; salvar(); }
+    const tc = totais(); render();
+    if (tc.cup.motivo) return erro(tc.cup.motivo + ' Tire o cupom para continuar.');
+    if (tc.cup.falta) return erro(`Faltam ${fmt(tc.cup.falta)} para usar o cupom. Adicione mais cookies ou tire o cupom.`);
+    if (d && d.tipo === 'cookie' && !d.saborId && Object.values(cookiesCupom()).reduce((a, b) => a + b, 0) !== (+d.qtd || 1)) return erro('Escolha o cookie grátis do cupom.');
+  }
   for (const [id, q] of Object.entries(usoPorSabor())) { const s = sabPub(id); if (!s || q > s.max) return erro(`Não temos ${q} de ${s ? s.nome : 'um dos sabores'} disponíveis. Ajuste o carrinho.`); }
   if (!C.uid) { try { await firebase.auth().signInAnonymously(); C.uid = firebase.auth().currentUser.uid; assinarPedidos(); } catch (e) { return erro('Não conseguimos conectar. Confira sua internet e tente de novo.'); } }
   const itens = [];
@@ -2055,14 +2161,18 @@ async function enviar() {
   for (const l of cart.c) { const c = comboPub(l.comboId); if (!c) continue; itens.push(c.tipo === 'livre' ? { tipo: 'combo', fixo: false, refId: c.id, nome: c.nome, precoUnit: c.preco, qtd: 1, sabores: Object.entries(l.escolha).filter(([, q]) => q > 0).map(([i, q]) => ({ saborId: i, nome: (sabPub(i) || {}).nome || '', qtd: q })) } : { tipo: 'combo', fixo: true, refId: c.id, nome: c.nome, precoUnit: c.preco, qtd: l.qtd, sabores: c.itens.map(i => ({ saborId: i.saborId, nome: i.nome, qtd: i.qtd * l.qtd })) }); }
   const pres = brindeNoCarrinho();
   if (pres) { if (C.anon !== false || !situacaoBrinde().ok) { cart.b = null; salvar(); render(); return erro('O presente de aniversário não está mais liberado. Tiramos do carrinho.'); } itens.push({ tipo: 'sabor', refId: pres.id, nome: pres.nome + ' (presente de aniversário)', precoUnit: 0, qtd: 1, brinde: 'aniversario' }); }
+  const tf = totais(), cupOk = !!(tf.cup && tf.cup.ok);
+  if (cupOk && tf.cup.cp.tipo === 'cookie') for (const [id, q] of Object.entries(cookiesCupom())) { const s = sabPub(id); if (s) itens.push({ tipo: 'sabor', refId: id, nome: `${s.nome} (cupom ${tf.cup.cp.codigo})`, precoUnit: 0, qtd: q, cupom: true }); }
   const p = {
     uid: C.uid, origem: 'app', status: 'novo', pago: false, numero: 0, cliente: dados.nome, telefone: dados.telefone,
     dataPedido: todayISO(), dataEntrega: ck.data, horaEntrega: '', periodo: ck.faixa || '', tipoEntrega: ck.tipo,
     endereco: ck.tipo === 'entrega' ? dados.endereco : '', bairro: ck.tipo === 'entrega' ? dados.bairro : '',
-    taxaEntrega: t.taxa, taxaPendente: t.taxaPendente, desconto: t.desconto, descontoMotivo: t.desconto ? '5% pedido antecipado (seg/ter)' : '',
+    taxaEntrega: t.taxa, taxaPendente: t.taxaPendente, desconto: round2(tf.desconto + tf.cupDesc),
+    descontoMotivo: [tf.desconto ? '5% pedido antecipado (seg/ter)' : '', cupOk ? `Cupom ${tf.cup.cp.codigo}: ${tf.cup.cp.descricao || ''}` : ''].filter(Boolean).join(' + '),
     pagamento: ck.pagamento, obs: ck.obs, itens, criadoEm: Date.now()
   };
   if (pres) p.brinde = 'aniversario';
+  if (cupOk) p.cupom = { codigo: tf.cup.cp.codigo, tipo: tf.cup.cp.tipo, valor: +tf.cup.cp.valor || 0 };
   C.envioId = C.envioId || uid(); C.enviando = true; render();
   const aviso = setTimeout(() => toast('Ainda enviando… não feche esta página.'), 8000);
   try {
@@ -2165,6 +2275,9 @@ function voar(src, r0) {
 }
 
 /* ---------- eventos ---------- */
+/* guarda o que está sendo digitado no cupom, para não sumir se a tela atualizar no meio */
+document.addEventListener('input', e => { if (e.target && e.target.id === 'd-cupom') C.cupDig = e.target.value; });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'd-cupom') { e.preventDefault(); const b = document.querySelector('[data-act=cupom-aplicar]'); if (b) b.click(); } });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
@@ -2180,6 +2293,19 @@ document.addEventListener('click', async e => {
     case 'secao': C.secao = b.dataset.v; render(); break;
     case 'fechar': fecharSheet(); break;
     case 'ficha': sheetSabor(id); break;
+    case 'cupom-aplicar': {
+      const cod = codCupom(($('#d-cupom') || {}).value || C.cupDig); C.cupDig = null;
+      if (cod.length < 3) { cart.cup = { digitado: cod, erro: 'Digite o código do cupom.' }; render(); break; }
+      C.cupBusca = true; render();
+      let d; try { d = await buscarCupom(cod); } catch (er) { d = undefined; }
+      C.cupBusca = false;
+      if (d === undefined) cart.cup = { digitado: cod, erro: 'Não deu para conferir agora. Confira a internet e tente de novo.' };
+      else if (!d) cart.cup = { digitado: cod, erro: 'Não encontramos esse cupom. Confira o código.' };
+      else { const m = motivoCupom(d); cart.cup = m ? { digitado: cod, erro: m } : { d, esc: {} }; if (!m) toast(`Cupom ${cod} aplicado`); }
+      salvar(); render(); break; }
+    case 'cupom-tirar': cart.cup = null; salvar(); render(); break;
+    case 'cupom-esc': { if (!cart.cup) break; const e0 = cart.cup.esc = cart.cup.esc || {}; const tot = +(cart.cup.d || {}).qtd || 1, ja = Object.values(e0).reduce((a, b) => a + b, 0), dd = +b.dataset.d;
+      if (dd > 0 && (ja >= tot || sobra(id) <= 0)) break; e0[id] = Math.max(0, (e0[id] || 0) + dd); if (!e0[id]) delete e0[id]; salvar(); render(); break; }
     case 'sq': { const s = sabPub(id); if (!s) break; const d = +b.dataset.d; if (d > 0 && sobra(id) <= 0) { toast('Esse é o máximo disponível desse sabor agora.'); break; } const novo = d > 0 && !cart.s[id] && C.tela === 'cardapio'; const de = novo && document.querySelector(`[data-sab="${id}"] .ph img`); const r0 = de && de.getBoundingClientRect(); cart.s[id] = Math.max(0, (cart.s[id] || 0) + d); if (!cart.s[id]) delete cart.s[id]; salvar(); render(); if (r0) voar(srcSab(s.nome), r0); if (b.dataset.ficha) { if (d > 0 && cart.s[id] === 1) toast(s.nome + ' no carrinho'); sheetSabor(id); } break; }
     case 'combo': abrirCombo(id); break;
     case 'combo-add': if (addComboFixo(id)) { fecharSheet(); render(); } break;
