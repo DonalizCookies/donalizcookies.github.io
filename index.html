@@ -676,6 +676,17 @@ main:has(.fab){padding-bottom:150px}
 .cp-campos .cp-pct,.cp-campos .cp-valor,.cp-campos .cp-cookie{display:none}
 .cp-campos[data-tipo="pct"] .cp-pct,.cp-campos[data-tipo="valor"] .cp-valor{display:flex}
 .cp-campos[data-tipo="cookie"] .cp-cookie{display:grid}
+.cp-abas{margin-bottom:2px}
+.cp-aba{display:flex;flex-direction:column;gap:12px}
+.cp-aba[hidden]{display:none}
+.cp-sub{font:800 14px var(--f-display);margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.cp-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cp-dia{position:relative}
+.cp-dia input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.cp-dia span{display:grid;place-items:center;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:800;font-size:13px;color:var(--muted)}
+.cp-dia input:checked+span{background:var(--accent);border-color:var(--accent);color:#fff}
+.cp-dia input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.cp-regras b{color:var(--ink)}
 
 /* ===== App do cliente ===== */
 #app{display:flex;flex-direction:column;height:100%}
@@ -1119,6 +1130,9 @@ html[data-natal] .btn.primary:not(:disabled){background:linear-gradient(135deg,#
 .cup-op .cr-img{width:40px;height:40px;flex:none}
 .cup-op .nm{flex:1;min-width:0;font-weight:700;font-size:14px}
 .cup-op .stepper button{width:40px;height:40px}
+.cup-exi{margin:6px 2px 0;font-size:12.5px;color:var(--muted)}
+.cup-conta{display:flex;flex-direction:column;gap:8px}
+.cup-conta .btn{align-self:flex-start;min-height:44px}
 
 </style>
 </head>
@@ -1408,10 +1422,31 @@ function motivoCupom(cp) {
   if (!cp) return '';
   if (cp.ativo === false) return 'Este cupom não está valendo no momento.';
   if (cp.validade && todayISO() > cp.validade) return 'Este cupom venceu.';
+  if (cp.inicio && todayISO() < cp.inicio) return `Este cupom só vale a partir de ${ddmmISO(cp.inicio)}.`;
+  if (Array.isArray(cp.dias) && cp.dias.length && cp.dias.length < 7 && !cp.dias.includes(dow(todayISO()))) return `Este cupom só vale para pedidos feitos ${diasCupom(cp.dias)}.`;
+  if (cp.primeiroPedido && Object.values(C.pedidos || {}).some(p => p.status !== 'cancelado')) return 'Este cupom é só para o primeiro pedido.';
   if (+cp.limite > 0 && (+cp.usados || 0) >= +cp.limite) return 'Este cupom já esgotou.';
   if (cp.umPorCliente && Object.values(C.pedidos || {}).some(p => p.status !== 'cancelado' && p.cupom && p.cupom.codigo === cp.codigo)) return 'Você já usou este cupom.';
   if (brindeNoCarrinho()) return 'O cupom não vale junto com o presente de aniversário.';
   if (cp.tipo === 'cookie' && cp.saborId && !sabPub(cp.saborId)) return `O ${cp.saborNome || 'cookie'} deste cupom não está no cardápio agora.`;
+  return '';
+}
+const DIA_CP = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const diasCupom = ds => { const o = [1, 2, 3, 4, 5, 6, 0].filter(d => ds.includes(d)).map(d => DIA_CP[d]); return (o.length > 1 ? 'na ' : o[0] === 'domingo' || o[0] === 'sábado' ? 'no ' : 'na ') + o.join(', ').replace(/, ([^,]*)$/, ' ou $1'); };
+/* cookies pagos no carrinho, por sabor (avulsos + dentro dos combos) */
+function cookiesPagos() {
+  const m = {}; const add = (id, q) => { m[id] = (m[id] || 0) + q; };
+  for (const [id, q] of Object.entries(cart.s)) add(id, q);
+  for (const l of cart.c) { const c = comboPub(l.comboId); if (!c) continue; if (c.tipo === 'livre') for (const [id, q] of Object.entries(l.escolha || {})) add(id, q); else for (const i of c.itens || []) add(i.saborId, i.qtd * l.qtd); }
+  return m;
+}
+/* exigência do cupom que depende do carrinho e ainda não foi cumprida ('' quando está tudo certo) */
+function pendenciaCupom(cp) {
+  if (cp.exigeConta && C.anon !== false) return 'CONTA';
+  if (cp.receber && cp.receber !== ck.tipo) return cp.receber === 'retirada' ? 'Este cupom vale só para retirada. Escolha “Retirar” em Como quer receber.' : 'Este cupom vale só para entrega. Escolha “Entrega” em Como quer receber.';
+  const m = cookiesPagos(), n = Object.values(m).reduce((a, b) => a + b, 0);
+  if (+cp.minCookies > 0 && n < +cp.minCookies) return `Este cupom precisa de pelo menos ${cp.minCookies} cookies no pedido. Faltam ${cp.minCookies - n}.`;
+  if (cp.exigeSabor && (m[cp.exigeSabor] || 0) < (+cp.exigeQtd || 1)) { const q = +cp.exigeQtd || 1, tem = m[cp.exigeSabor] || 0; return `Este cupom precisa de ${q} ${cp.exigeNome || 'cookie do sabor certo'} no pedido${tem ? ` (você tem ${tem})` : ''}.`; }
   return '';
 }
 /* cookies grátis do cupom: sabor fixo ou os que o cliente escolheu */
@@ -1425,6 +1460,7 @@ function estadoCupom(subS, subC, desc5) {
   const cp = cart.cup && cart.cup.d; if (!cp) return null;
   const sub = subS + subC, motivo = motivoCupom(cp);
   if (motivo) return { cp, ok: false, motivo, falta: 0, desc: 0 };
+  const pend = pendenciaCupom(cp); if (pend) return { cp, ok: false, motivo: '', pend, falta: 0, desc: 0 };
   if (+cp.minimo > 0 && sub + 0.009 < +cp.minimo) return { cp, ok: false, motivo: '', falta: round2(+cp.minimo - sub), desc: 0 };
   const base = Math.max(0, sub - desc5);
   const desc = cp.tipo === 'pct' ? round2(base * (+cp.valor || 0) / 100) : cp.tipo === 'valor' ? round2(Math.min(+cp.valor || 0, base)) : 0;
@@ -1544,12 +1580,15 @@ async function contaAcao(qual) {
       if (u && u.isAnonymous) await u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(email, AC.senha)); else await auth.createUserWithEmailAndPassword(email, AC.senha);
       C.uid = auth.currentUser.uid; C.anon = false; C.email = email;
       await salvarPerfil(); AC.senha = ''; assinarPedidos(true); assinarConta();
+      if (C.contaVolta) { C.contaVolta = false; C.tela = 'carrinho'; return fim('Conta criada! O cupom já vale no seu pedido.'); }
       return fim('Conta criada! Seu presente fica guardado para a semana do seu aniversário.');
     }
     if (qual === 'completar') { const e1 = validarPerfil(); if (e1) return toast(e1); AC.ocupado = true; render(); await salvarPerfil(); return fim('Cadastro salvo.'); }
     if (qual === 'entrar') {
       if (!email || !AC.senha) return toast('Digite o e-mail e a senha.');
-      AC.ocupado = true; render(); await auth.signInWithEmailAndPassword(email, AC.senha); AC.senha = ''; return fim('Bem-vindo de volta!');
+      AC.ocupado = true; render(); await auth.signInWithEmailAndPassword(email, AC.senha); AC.senha = '';
+      if (C.contaVolta) { C.contaVolta = false; C.tela = 'carrinho'; return fim('Pronto! O cupom já vale no seu pedido.'); }
+      return fim('Bem-vindo de volta!');
     }
     if (qual === 'senha') {
       if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Digite seu e-mail no campo acima e toque de novo.');
@@ -1572,18 +1611,19 @@ function camposPerfil() {
       <select data-ac="mes" aria-label="Mês do aniversário"><option value="">Mês</option>${MESES.map((m, i) => `<option value="${i + 1}" ${+AC.mes === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></div><small class="hint">Depois de salvo, o aniversário só pode ser corrigido falando com a loja.</small></div>
     <label class="chk"><input type="checkbox" data-ac="aceite" ${AC.aceite ? 'checked' : ''}> <span>Aceito que a Dona Liz guarde meu nome, WhatsApp, e-mail e aniversário para o presente e para falar comigo sobre meus pedidos. <a href="#privacidade" data-act="privacidade">Ler a política de privacidade</a></span></label>`;
 }
+const contaPeloCupom = () => !!(cart.cup && cart.cup.d && cart.cup.d.exigeConta);
 function tConta() {
-  if (!anivOn()) { C.tela = 'cardapio'; return tCardapio(); }
+  if (!anivOn() && !contaPeloCupom()) { C.tela = 'cardapio'; return tCardapio(); }
   const oc = AC.ocupado ? 'disabled' : '';
   if (C.anon !== false) {
     const criar = AC.modo === 'criar';
-    return `<div class="presente3"><span class="pi">${ic('cake')}</span><div><b>Um cookie de presente no seu aniversário</b><p>Crie sua conta e, na semana do seu aniversário, escolha um cookie por nossa conta.</p></div></div>
+    return `${C.contaVolta ? `<button class="btn sm ghost voltar" data-act="ir" data-t="carrinho">${ic('back')} Voltar ao carrinho</button>` : ''}${C.contaVolta ? `<div class="presente3"><span class="pi">${ic('tag')}</span><div><b>Cadastro para usar o cupom ${esc(cart.cup.d.codigo)}</b><p>Crie sua conta (ou entre, se já tem) e o cupom passa a valer no seu pedido.</p></div></div>` : `<div class="presente3"><span class="pi">${ic('cake')}</span><div><b>Um cookie de presente no seu aniversário</b><p>Crie sua conta e, na semana do seu aniversário, escolha um cookie por nossa conta.</p></div></div>`}
     <div class="seg" role="tablist" style="align-self:stretch;display:flex"><button role="tab" style="flex:1" aria-pressed="${criar}" data-act="conta-modo" data-v="criar">Criar conta</button><button role="tab" style="flex:1" aria-pressed="${!criar}" data-act="conta-modo" data-v="entrar">Já tenho conta</button></div>
     <section class="fs">${criar ? camposPerfil().replace('<label class="fld"><span>WhatsApp', `<label class="fld"><span>E-mail</span><input data-ac="email" type="email" value="${esc(AC.email)}" autocomplete="email" inputmode="email" placeholder="voce@email.com"></label><label class="fld"><span>Crie uma senha (mínimo 6 caracteres)</span><input data-ac="senha" type="password" value="${esc(AC.senha)}" autocomplete="new-password"></label><label class="fld"><span>WhatsApp`) + `<button class="btn primary" data-act="conta" data-v="criar" ${oc}>${AC.ocupado ? 'Criando…' : 'Criar minha conta'}</button>`
       : `<label class="fld"><span>E-mail</span><input data-ac="email" type="email" value="${esc(AC.email)}" autocomplete="email" inputmode="email"></label>
         <label class="fld"><span>Senha</span><input data-ac="senha" type="password" value="${esc(AC.senha)}" autocomplete="current-password"></label>
         <button class="btn primary" data-act="conta" data-v="entrar" ${oc}>${AC.ocupado ? 'Entrando…' : 'Entrar'}</button><button class="btn ghost sm" data-act="conta" data-v="senha" ${oc}>Esqueci minha senha</button>`}</section>
-    <section class="fs"><h3>Como funciona o presente</h3>${regrasBrinde()}<p class="hint">Para pedir cookies não precisa de conta: ela serve só para o presente.</p></section>`;
+    ${anivOn() ? `<section class="fs"><h3>Como funciona o presente</h3>${regrasBrinde()}<p class="hint">Para pedir cookies não precisa de conta${contaPeloCupom() ? ', a não ser em cupons que pedem cadastro' : ': ela serve só para o presente'}.</p></section>` : ''}`;
   }
   if (!C.contaPronta) return `<div class="sk sk-card"></div>`;
   if (!C.conta) return `<h1 class="tit">Falta pouco</h1><section class="fs"><p class="hint">Você entrou como ${esc(C.email || '')}. Complete o cadastro para ganhar o presente de aniversário.</p>${camposPerfil()}<button class="btn primary" data-act="conta" data-v="completar" ${oc}>Salvar cadastro</button><button class="btn ghost sm" data-act="conta" data-v="sair">Sair da conta</button></section>`;
@@ -2111,6 +2151,8 @@ function blocoCupom(t) {
   const e = t.cup, cp = c.d;
   let msg = '';
   if (e.motivo) msg = `<p class="cup-msg ruim">${esc(e.motivo)}</p>`;
+  else if (e.pend === 'CONTA') msg = `<div class="cup-conta"><p class="cup-msg">Este cupom é só para clientes cadastrados. Crie sua conta ou entre para usar.</p><button class="btn primary" data-act="cupom-conta">${ic('user')} Criar conta ou entrar</button></div>`;
+  else if (e.pend) msg = `<p class="cup-msg">${esc(e.pend)}</p>`;
   else if (e.falta) msg = `<p class="cup-msg">Faltam <b>${fmt(e.falta)}</b> em produtos para usar este cupom (mínimo ${fmt(+cp.minimo)}).</p>`;
   else if (cp.tipo !== 'cookie') msg = `<p class="cup-msg bom">${ic('check')} Desconto de ${fmt(t.cupDesc)} aplicado.</p>`;
   let escolha = '';
@@ -2120,7 +2162,8 @@ function blocoCupom(t) {
     escolha = `<p class="cup-msg ${ja === tot ? 'bom' : ''}">${ja === tot ? `${ic('check')} ${tot > 1 ? 'Cookies grátis escolhidos' : 'Cookie grátis escolhido'}.` : `Escolha ${tot > 1 ? `seus ${tot} cookies grátis` : 'seu cookie grátis'}: ${ja} de ${tot}`}</p>
       <div class="cup-esc">${opcoes.map(s => { const q = esc0[s.id] || 0; const pode = ja < tot && sobra(s.id) > 0; return `<div class="cup-op ${q ? 'on' : ''}"><span class="cr-img">${imgSab(s.nome)}</span><span class="nm">${esc(s.nome)}</span>${q ? `<div class="stepper"><button data-act="cupom-esc" data-id="${s.id}" data-d="-1" aria-label="Menos ${esc(s.nome)}">${ic('minus')}</button><input readonly tabindex="-1" value="${q}"><button data-act="cupom-esc" data-id="${s.id}" data-d="1" aria-label="Mais ${esc(s.nome)}" ${pode ? '' : 'disabled'}>${ic('plus')}</button></div>` : `<button class="btn sm" data-act="cupom-esc" data-id="${s.id}" data-d="1" ${pode ? '' : 'disabled'}>Escolher</button>`}</div>`; }).join('')}</div>`;
   } else if (e.ok && cp.tipo === 'cookie') msg = `<p class="cup-msg bom">${ic('check')} ${esc(cp.descricao || 'Cookie grátis')} no seu pedido.</p>`;
-  return `<section class="fs cup3"><h3>Cupom</h3><div class="cup-ok ${e.ok ? '' : 'off'}"><span class="cup-tag">${ic('tag')}<b>${esc(cp.codigo)}</b></span><span class="cup-d">${esc(cp.descricao || '')}</span><button class="cup-x" data-act="cupom-tirar" aria-label="Tirar o cupom">${ic('x')}</button></div>${msg}${escolha}</section>`;
+  const exi = Array.isArray(cp.exigencias) && cp.exigencias.length ? `<p class="cup-exi">Exigências: ${cp.exigencias.map(esc).join(' · ')}</p>` : '';
+  return `<section class="fs cup3"><h3>Cupom</h3><div class="cup-ok ${e.ok ? '' : 'off'}"><span class="cup-tag">${ic('tag')}<b>${esc(cp.codigo)}</b></span><span class="cup-d">${esc(cp.descricao || '')}</span><button class="cup-x" data-act="cupom-tirar" aria-label="Tirar o cupom">${ic('x')}</button></div>${msg}${exi}${escolha}</section>`;
 }
 const voltar = () => `<button class="btn sm ghost voltar" data-act="ir" data-t="cardapio">${ic('back')} Cardápio</button>`;
 function lerCampos() {
@@ -2151,6 +2194,8 @@ async function enviar() {
     if (d) { cart.cup.d = d; salvar(); }
     const tc = totais(); render();
     if (tc.cup.motivo) return erro(tc.cup.motivo + ' Tire o cupom para continuar.');
+    if (tc.cup.pend === 'CONTA') return erro('Este cupom é só para clientes cadastrados. Crie sua conta ou entre — ou tire o cupom.');
+    if (tc.cup.pend) return erro(tc.cup.pend.replace(/\.$/, '') + ' — ou tire o cupom.');
     if (tc.cup.falta) return erro(`Faltam ${fmt(tc.cup.falta)} para usar o cupom. Adicione mais cookies ou tire o cupom.`);
     if (d && d.tipo === 'cookie' && !d.saborId && Object.values(cookiesCupom()).reduce((a, b) => a + b, 0) !== (+d.qtd || 1)) return erro('Escolha o cookie grátis do cupom.');
   }
@@ -2304,6 +2349,7 @@ document.addEventListener('click', async e => {
       else { const m = motivoCupom(d); cart.cup = m ? { digitado: cod, erro: m } : { d, esc: {} }; if (!m) toast(`Cupom ${cod} aplicado`); }
       salvar(); render(); break; }
     case 'cupom-tirar': cart.cup = null; salvar(); render(); break;
+    case 'cupom-conta': lerCampos(); C.contaVolta = true; AC.modo = 'criar'; C.tela = 'conta'; render(); window.scrollTo(0, 0); break;
     case 'cupom-esc': { if (!cart.cup) break; const e0 = cart.cup.esc = cart.cup.esc || {}; const tot = +(cart.cup.d || {}).qtd || 1, ja = Object.values(e0).reduce((a, b) => a + b, 0), dd = +b.dataset.d;
       if (dd > 0 && (ja >= tot || sobra(id) <= 0)) break; e0[id] = Math.max(0, (e0[id] || 0) + dd); if (!e0[id]) delete e0[id]; salvar(); render(); break; }
     case 'sq': { const s = sabPub(id); if (!s) break; const d = +b.dataset.d; if (d > 0 && sobra(id) <= 0) { toast('Esse é o máximo disponível desse sabor agora.'); break; } const novo = d > 0 && !cart.s[id] && C.tela === 'cardapio'; const de = novo && document.querySelector(`[data-sab="${id}"] .ph img`); const r0 = de && de.getBoundingClientRect(); cart.s[id] = Math.max(0, (cart.s[id] || 0) + d); if (!cart.s[id]) delete cart.s[id]; salvar(); render(); if (r0) voar(srcSab(s.nome), r0); if (b.dataset.ficha) { if (d > 0 && cart.s[id] === 1) toast(s.nome + ' no carrinho'); sheetSabor(id); } break; }
