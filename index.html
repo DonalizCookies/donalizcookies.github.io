@@ -1137,6 +1137,40 @@ html[data-natal] .btn.primary:not(:disabled){background:linear-gradient(135deg,#
 .cup-exi{margin:6px 2px 0;font-size:12.5px;color:var(--muted)}
 .cup-conta{display:flex;flex-direction:column;gap:8px}
 .cup-conta .btn{align-self:flex-start;min-height:44px}
+/* Ganhou um cupom (QR code) */
+.ganhou3{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:30px 22px 22px}
+.ganhou3 .gh-x{position:absolute;top:12px;right:12px}
+.gh-ic{width:74px;height:74px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(145deg,#e59a45,#b5560f);color:#fff;box-shadow:0 14px 30px -12px rgba(181,86,15,.7);animation:gh-pula 1.2s cubic-bezier(.2,.9,.3,1.4) both}
+.gh-ic svg{width:38px;height:38px}
+@keyframes gh-pula{0%{transform:scale(.3) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
+.gh-eti{font:800 12px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.ganhou3 h2{font:800 25px/1.15 var(--f-display);letter-spacing:-.02em;margin:0;max-width:330px}
+.gh-cod{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:14px;border:2px dashed var(--gold);background:rgba(229,154,69,.10);color:var(--gold)}
+.gh-cod svg{width:18px;height:18px}
+.gh-cod b{font:800 21px var(--f-display);letter-spacing:.08em}
+.ganhou3 p{margin:0;font-size:15px;line-height:1.45;color:var(--ink);max-width:340px}
+.ganhou3 .gh-reg{font-size:13px;color:var(--muted)}
+.gh-bt{display:flex;flex-direction:column;gap:8px;align-self:stretch;margin-top:4px}
+.gh-bt .btn{justify-content:center;min-height:48px}
+.gh-bt .btn.sm{min-height:44px}
+/* gaveta de cupons */
+.gav3 h3{display:flex;align-items:center;gap:8px}
+.gav3 h3 svg{width:18px;height:18px;color:var(--gold)}
+.gav-it{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px dashed var(--gold);background:rgba(229,154,69,.07)}
+.gav-it.off{border-color:var(--line);background:transparent;opacity:.75}
+.gav-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gav-tx b{font:800 16px var(--f-display);letter-spacing:.06em}
+.gav-tx span{font-size:14px;font-weight:700}
+.gav-tx small{font-size:12.5px;color:var(--muted)}
+.gav-tx small.bom{color:var(--ok);font-weight:700}
+.gav-mini{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.gav-chip{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border-radius:14px;border:1.5px dashed var(--gold);background:rgba(229,154,69,.08);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.gav-chip svg{width:18px;height:18px;color:var(--gold);flex:none}
+.gav-chip span{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13px}
+.gav-chip span b{font:800 14px var(--f-display);letter-spacing:.05em}
+.gav-chip em{font-style:normal;font-weight:800;color:var(--gold);font-size:14px}
+.cup-ok{flex-wrap:wrap}
+.cup-ok .cup-d{flex:1 1 140px}
 
 </style>
 </head>
@@ -1297,7 +1331,7 @@ const ic = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidde
 
 /* ---------- estado ---------- */
 const LS = 'donaliz-cliente-v1';
-const C = { secao: 'sabores', fotos: {}, loja: null, carregou: false, uid: null, anon: null, email: '', conta: null, contaPronta: false, pedidos: {}, tela: 'cardapio', envioId: null, enviando: false, ultimo: null, erroLoja: '' };
+const C = { gaveta: {}, gavCup: {}, secao: 'sabores', fotos: {}, loja: null, carregou: false, uid: null, anon: null, email: '', conta: null, contaPronta: false, pedidos: {}, tela: 'cardapio', envioId: null, enviando: false, ultimo: null, erroLoja: '' };
 let cart = { s: {}, c: [] }, dados = { nome: '', telefone: '', endereco: '', bairro: '' };
 let ck = { tipo: 'retirada', data: null, faixa: null, pagamento: 'pix', obs: '', bairroOutro: false };
 try { const j = JSON.parse(localStorage.getItem(LS) || '{}'); if (j.cart) cart = j.cart; if (j.dados) dados = { ...dados, ...j.dados }; } catch (e) { }
@@ -1453,6 +1487,77 @@ function pendenciaCupom(cp) {
   if (cp.exigeSabor && (m[cp.exigeSabor] || 0) < (+cp.exigeQtd || 1)) { const q = +cp.exigeQtd || 1, tem = m[cp.exigeSabor] || 0; return `Este cupom precisa de ${q} ${cp.exigeNome || 'cookie do sabor certo'} no pedido${tem ? ` (você tem ${tem})` : ''}.`; }
   return '';
 }
+/* ---------- gaveta de cupons: cupons guardados na conta do cliente (contas/{uid}/gaveta/{CÓDIGO}) ---------- */
+const GAV_PEND = 'dl_cup_pend';
+let desGaveta = null;
+const pendGaveta = () => { try { return localStorage.getItem(GAV_PEND) || ''; } catch (e) { return ''; } };
+const setPend = c => { try { if (c) localStorage.setItem(GAV_PEND, c); else localStorage.removeItem(GAV_PEND); } catch (e) { } };
+const logado = () => !!(C.uid && C.anon === false);
+const temGaveta = () => !!(pendGaveta() || Object.keys(C.gaveta || {}).length || C.contaGaveta);
+function assinarGaveta() {
+  if (desGaveta) { desGaveta(); desGaveta = null; }
+  C.gaveta = {};
+  if (!logado()) return;
+  desGaveta = db.collection('contas').doc(C.uid).collection('gaveta').onSnapshot(sn => {
+    C.gaveta = {}; sn.docs.forEach(d => { C.gaveta[d.id] = d.data(); });
+    for (const k of Object.keys(C.gaveta)) if (!(k in C.gavCup)) { C.gavCup[k] = undefined; buscarCupom(k).then(d => { C.gavCup[k] = d; render(); }).catch(() => { }); }
+    guardarPend(); render();
+  }, () => { });
+}
+async function guardarNaGaveta(cod) {
+  if (!logado()) return false; if ((C.gaveta || {})[cod]) return true;
+  await db.collection('contas').doc(C.uid).collection('gaveta').doc(cod).set({ guardadoEm: firebase.firestore.FieldValue.serverTimestamp() });
+  C.gavCup[cod] = C.gavCup[cod] || undefined; return true;
+}
+let guardando = false;
+async function guardarPend() {
+  const p = pendGaveta(); if (!p || !logado() || guardando) return;
+  if ((C.gaveta || {})[p]) { setPend(''); return; }
+  guardando = true;
+  try { await guardarNaGaveta(p); setPend(''); toast(`Cupom ${p} guardado na sua gaveta`); } catch (e) { } finally { guardando = false; }
+}
+/* situação de um cupom da gaveta: { tx, ok } */
+function situacaoGaveta(cod) {
+  const d = C.gavCup[cod];
+  if (d === undefined) return { tx: 'Conferindo…', ok: false };
+  if (!d) return { tx: 'Não está mais valendo', ok: false };
+  if (Object.values(C.pedidos || {}).some(p => p.status !== 'cancelado' && p.cupom && p.cupom.codigo === cod)) return { tx: 'Já usado', ok: false, usado: true };
+  const m = motivoCupom({ ...d, umPorCliente: false });
+  return m ? { tx: m.replace(/^Este cupom /, '').replace(/\.$/, ''), ok: false } : { tx: 'Pronto para usar', ok: true };
+}
+function blocoGaveta() {
+  const ks = Object.keys(C.gaveta || {}).sort((a, b) => ((C.gaveta[b].guardadoEm || {}).seconds || 0) - ((C.gaveta[a].guardadoEm || {}).seconds || 0));
+  if (!ks.length) return `<section class="fs gav3"><h3>${ic('tag')} Minha gaveta de cupons</h3><p class="hint">Os cupons que você ganhar ficam guardados aqui. Cada um vale uma vez.</p></section>`;
+  return `<section class="fs gav3"><h3>${ic('tag')} Minha gaveta de cupons</h3>${ks.map(k => { const d = C.gavCup[k], st = situacaoGaveta(k);
+    return `<div class="gav-it ${st.ok ? '' : 'off'}"><div class="gav-tx"><b>${esc(k)}</b><span>${esc((d && d.descricao) || '')}</span><small class="${st.ok ? 'bom' : ''}">${esc(st.tx)}${(() => { const ex = d && Array.isArray(d.exigencias) && st.ok ? d.exigencias.filter(x => x !== 'só com cadastro' && x !== '1 por cliente') : []; return ex.length ? ' · ' + esc(ex.join(' · ')) : ''; })()}</small></div>${st.ok ? `<button class="btn primary sm" data-act="gav-usar" data-id="${esc(k)}">Usar</button>` : ''}</div>`; }).join('')}</section>`;
+}
+/* chegou pelo link do QR code: donalizcookies.github.io/?cupom=CÓDIGO */
+C.linkCup = (() => { try { const q = new URLSearchParams(location.search); const c = codCupom(q.get('cupom')); if (c) { q.delete('cupom'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } return c; } catch (e) { return ''; } })();
+async function talvezLinkCupom() {
+  if (!C.linkCup || C.linkFeito || !C.loja || !C.uid) return;
+  C.linkFeito = true; const cod = C.linkCup;
+  let d; try { d = await buscarCupom(cod); } catch (e) { d = undefined; }
+  if (d === undefined) { C.linkFeito = false; return; }
+  if (!d || d.ativo === false || (d.validade && todayISO() > d.validade) || (+d.limite > 0 && (+d.usados || 0) >= +d.limite)) { toast('Esse cupom não está mais valendo.'); return; }
+  C.gavCup[cod] = d;
+  if (logado() && Object.values(C.pedidos || {}).some(p => p.status !== 'cancelado' && p.cupom && p.cupom.codigo === cod)) { setTimeout(() => toast(`Você já usou o cupom ${cod}. Ele vale uma vez por pessoa.`), 900); return; }
+  if (logado()) { try { await guardarNaGaveta(cod); } catch (e) { } } else setPend(cod);
+  setTimeout(() => sheetGanhou(cod), natalOn() ? 3200 : 900);
+}
+function sheetGanhou(cod) {
+  const d = C.gavCup[cod]; if (!d) return;
+  const exi = (d.exigencias || []).filter(x => x !== 'só com cadastro' && x !== '1 por cliente');
+  abrirSheet(`<div class="ganhou3"><button class="icon-btn gh-x" data-act="fechar" aria-label="Fechar">${ic('x')}</button>
+    <div class="gh-ic">${ic('gift')}</div><span class="gh-eti">Você ganhou um cupom</span>
+    <h2>${esc(d.descricao || 'Desconto especial')}</h2>
+    <div class="gh-cod">${ic('tag')}<b>${esc(cod)}</b></div>
+    ${logado() ? `<p>Ele já está guardado na <b>sua gaveta de cupons</b>. É só usar no carrinho. Vale uma vez.</p>${exi.length ? `<p class="gh-reg">${esc(exi.join(' · '))}</p>` : ''}
+      <div class="gh-bt"><button class="btn primary" data-act="gav-ver">${ic('bag')} Ver o cardápio</button><button class="btn ghost" data-act="gav-conta">Abrir minha gaveta</button></div>`
+    : `<p>Para usar, <b>crie sua conta</b> no site (leva 1 minuto). O cupom fica guardado na sua <b>gaveta de cupons</b> e pode ser usado <b>uma vez</b>.</p>${exi.length ? `<p class="gh-reg">${esc(exi.join(' · '))}</p>` : ''}
+      <div class="gh-bt"><button class="btn primary" data-act="gav-criar">${ic('user')} Criar conta e guardar o cupom</button><button class="btn ghost" data-act="gav-entrar">Já tenho conta</button><button class="btn ghost sm" data-act="fechar">Agora não</button></div>`}
+  </div>`);
+  if (typeof confeteFesta === 'function') try { confeteFesta(); } catch (e) { }
+}
 /* cookies grátis do cupom: sabor fixo ou os que o cliente escolheu */
 function cookiesCupom() {
   const cp = cart.cup && cart.cup.d; if (!cp || cp.tipo !== 'cookie') return {};
@@ -1501,9 +1606,9 @@ function iniciar() {
   try { firebase.initializeApp(FB_CONFIG); db = firebase.firestore(); } catch (e) { C.erroLoja = 'Não foi possível abrir o cardápio agora.'; render(); return; }
   try { C.fotos = JSON.parse(localStorage.getItem('dl_fotos') || '{}') || {}; } catch (e) { C.fotos = {}; }
   db.doc('publico/fotos').onSnapshot(d => { C.fotos = d.exists ? d.data() || {} : {}; try { localStorage.setItem('dl_fotos', JSON.stringify(C.fotos)); } catch (e) { } if (C.loja) render(); }, () => { });
-  db.doc('publico/loja').onSnapshot(d => { C.loja = d.exists ? d.data() : null; C.carregou = true; C.erroLoja = ''; limparCarrinho(); render(); }, e => { C.carregou = true; C.erroLoja = 'Não conseguimos carregar o cardápio. Confira sua internet e tente de novo.'; render(); });
+  db.doc('publico/loja').onSnapshot(d => { C.loja = d.exists ? d.data() : null; C.carregou = true; C.erroLoja = ''; limparCarrinho(); render(); talvezLinkCupom(); }, e => { C.carregou = true; C.erroLoja = 'Não conseguimos carregar o cardápio. Confira sua internet e tente de novo.'; render(); });
   firebase.auth().onAuthStateChanged(u => {
-    if (u) { const trocou = C.uid !== u.uid; C.uid = u.uid; C.anon = !!u.isAnonymous; C.email = u.email || ''; assinarPedidos(trocou); assinarConta(); render(); }
+    if (u) { const trocou = C.uid !== u.uid; C.uid = u.uid; C.anon = !!u.isAnonymous; C.email = u.email || ''; assinarPedidos(trocou); assinarConta(); assinarGaveta(); render(); talvezLinkCupom(); }
     else { C.uid = null; C.anon = null; C.conta = null; firebase.auth().signInAnonymously().catch(() => { }); }
   });
   setTimeout(() => { if (!C.carregou) { C.erroLoja = 'O cardápio está demorando para carregar. Confira sua internet.'; render(); } }, 12000);
@@ -1589,15 +1694,17 @@ async function contaAcao(qual) {
       /* quem já estava pedindo sem conta mantém os pedidos: a conta é ligada ao mesmo usuário */
       if (u && u.isAnonymous) await u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(email, AC.senha)); else await auth.createUserWithEmailAndPassword(email, AC.senha);
       C.uid = auth.currentUser.uid; C.anon = false; C.email = email;
-      await salvarPerfil(); AC.senha = ''; assinarPedidos(true); assinarConta();
+      await salvarPerfil(); AC.senha = ''; assinarPedidos(true); assinarConta(); assinarGaveta();
+      if (C.contaGaveta) { C.contaGaveta = false; return fim('Conta criada! Seu cupom foi para a sua gaveta.'); }
       if (C.contaVolta) { C.contaVolta = false; C.tela = 'carrinho'; return fim('Conta criada! O cupom já vale no seu pedido.'); }
       return fim('Conta criada! Seu presente fica guardado para a semana do seu aniversário.');
     }
-    if (qual === 'completar') { const e1 = validarPerfil(); if (e1) return toast(e1); AC.ocupado = true; render(); await salvarPerfil(); return fim('Cadastro salvo.'); }
+    if (qual === 'completar') { const e1 = validarPerfil(); if (e1) return toast(e1); AC.ocupado = true; render(); await salvarPerfil(); guardarPend(); return fim('Cadastro salvo.'); }
     if (qual === 'entrar') {
       if (!email || !AC.senha) return toast('Digite o e-mail e a senha.');
       AC.ocupado = true; render(); await auth.signInWithEmailAndPassword(email, AC.senha); AC.senha = '';
       if (C.contaVolta) { C.contaVolta = false; C.tela = 'carrinho'; return fim('Pronto! O cupom já vale no seu pedido.'); }
+      if (C.contaGaveta) { C.contaGaveta = false; return fim('Pronto! Seu cupom foi para a sua gaveta.'); }
       return fim('Bem-vindo de volta!');
     }
     if (qual === 'senha') {
@@ -1623,11 +1730,12 @@ function camposPerfil() {
 }
 const contaPeloCupom = () => !!(cart.cup && cart.cup.d && cart.cup.d.exigeConta);
 function tConta() {
-  if (!anivOn() && !contaPeloCupom()) { C.tela = 'cardapio'; return tCardapio(); }
+  if (!anivOn() && !contaPeloCupom() && !temGaveta() && !logado()) { C.tela = 'cardapio'; return tCardapio(); }
   const oc = AC.ocupado ? 'disabled' : '';
   if (C.anon !== false) {
     const criar = AC.modo === 'criar';
-    return `${C.contaVolta ? `<button class="btn sm ghost voltar" data-act="ir" data-t="carrinho">${ic('back')} Voltar ao carrinho</button>` : ''}${C.contaVolta ? `<div class="presente3"><span class="pi">${ic('tag')}</span><div><b>Cadastro para usar o cupom ${esc(cart.cup.d.codigo)}</b><p>Crie sua conta (ou entre, se já tem) e o cupom passa a valer no seu pedido.</p></div></div>` : `<div class="presente3"><span class="pi">${ic('cake')}</span><div><b>Um cookie de presente no seu aniversário</b><p>Crie sua conta e, na semana do seu aniversário, escolha um cookie por nossa conta.</p></div></div>`}
+    const pend = pendGaveta(), dp = pend && C.gavCup[pend];
+    return `${C.contaVolta ? `<button class="btn sm ghost voltar" data-act="ir" data-t="carrinho">${ic('back')} Voltar ao carrinho</button>` : ''}${pend && !C.contaVolta ? `<div class="presente3"><span class="pi">${ic('tag')}</span><div><b>Seu cupom ${esc(pend)} está esperando</b><p>${dp && dp.descricao ? esc(dp.descricao) + '. ' : ''}Crie sua conta (ou entre) e ele vai para a sua gaveta de cupons.</p></div></div>` : C.contaVolta ? `<div class="presente3"><span class="pi">${ic('tag')}</span><div><b>Cadastro para usar o cupom ${esc(cart.cup.d.codigo)}</b><p>Crie sua conta (ou entre, se já tem) e o cupom passa a valer no seu pedido.</p></div></div>` : `<div class="presente3"><span class="pi">${ic('cake')}</span><div><b>Um cookie de presente no seu aniversário</b><p>Crie sua conta e, na semana do seu aniversário, escolha um cookie por nossa conta.</p></div></div>`}
     <div class="seg" role="tablist" style="align-self:stretch;display:flex"><button role="tab" style="flex:1" aria-pressed="${criar}" data-act="conta-modo" data-v="criar">Criar conta</button><button role="tab" style="flex:1" aria-pressed="${!criar}" data-act="conta-modo" data-v="entrar">Já tenho conta</button></div>
     <section class="fs">${criar ? camposPerfil().replace('<label class="fld"><span>WhatsApp', `<label class="fld"><span>E-mail</span><input data-ac="email" type="email" value="${esc(AC.email)}" autocomplete="email" inputmode="email" placeholder="voce@email.com"></label><label class="fld"><span>Crie uma senha (mínimo 6 caracteres)</span><input data-ac="senha" type="password" value="${esc(AC.senha)}" autocomplete="new-password"></label><label class="fld"><span>WhatsApp`) + `<button class="btn primary" data-act="conta" data-v="criar" ${oc}>${AC.ocupado ? 'Criando…' : 'Criar minha conta'}</button>`
       : `<label class="fld"><span>E-mail</span><input data-ac="email" type="email" value="${esc(AC.email)}" autocomplete="email" inputmode="email"></label>
@@ -1643,10 +1751,10 @@ function tConta() {
     : st.motivo === 'usado' ? `<div class="presente3"><span class="pi">${ic('check')}</span><div><b>Presente deste ano já pedido</b><p>O próximo libera na semana ${quando(st.prox)}.</p></div></div>`
     : st.motivo === 'recente' ? `<div class="presente3"><span class="pi">${ic('clock')}</span><div><b>Seu cadastro é recente</b><p>O presente vale para contas criadas pelo menos ${plural(anivMinDias(), 'dia')} antes da semana do aniversário. O seu libera na semana ${quando(st.prox)}.</p></div></div>`
     : `<div class="presente3"><span class="pi">${ic('cake')}</span><div><b>Seu presente está guardado</b><p>Ele libera na semana do seu aniversário, ${quando(st.prox)}.</p></div></div>`;
-  return `<h1 class="tit">Olá, ${esc(prim)}</h1>${bloco}${blocoDoc()}
+  return `<h1 class="tit">Olá, ${esc(prim)}</h1>${anivOn() ? bloco + blocoDoc() : ''}${blocoGaveta()}
     <section class="fs"><h3>Sua conta</h3><div class="kv"><span>Nome</span><b>${esc(c.nome || '')}</b></div><div class="kv"><span>WhatsApp</span><b>${esc(c.telefone || '')}</b></div><div class="kv"><span>E-mail</span><b>${esc(c.email || C.email || '')}</b></div><div class="kv"><span>Aniversário</span><b>${c.nascDia} de ${MESES[c.nascMes - 1] || ''}</b></div>
       <p class="hint">Precisa corrigir algum dado? Fale com a loja pelo WhatsApp.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-act="conta" data-v="sair">Sair da conta</button><button class="btn ghost sm danger" data-act="excluir-conta">Excluir minha conta</button><button class="btn ghost sm" data-act="privacidade">Privacidade</button></div></section>
-    <section class="fs"><h3>Como funciona o presente</h3>${regrasBrinde()}</section>`;
+    ${anivOn() ? `<section class="fs"><h3>Como funciona o presente</h3>${regrasBrinde()}</section>` : ''}`;
 }
 /* escolha do sabor do presente */
 function sheetBrinde() {
@@ -1874,6 +1982,7 @@ async function excluirConta() {
   if (!await ask('Excluir sua conta?', 'Apagamos seu cadastro, e-mail e aniversário. Seus pedidos continuam guardados pelo prazo da lei. Essa ação não pode ser desfeita.', 'Excluir conta')) return;
   const u = firebase.auth().currentUser; if (!u) return;
   try {
+    try { const g = await db.collection('contas').doc(u.uid).collection('gaveta').get(); for (const d of g.docs) await d.ref.delete(); } catch (e) { }
     await db.collection('contas').doc(u.uid).delete();
     try { await u.delete(); } catch (e) { if (String(e && e.code).includes('requires-recent-login')) { toast('Cadastro apagado. Para remover também o login, entre de novo e exclua mais uma vez.'); await firebase.auth().signOut(); return; } }
     cart.b = null; salvar(); toast('Sua conta foi excluída.'); C.tela = 'cardapio';
@@ -1908,7 +2017,7 @@ function renderNav() {
   const ativos = Object.values(C.pedidos).filter(p => ['novo', 'confirmado', 'parcial'].includes(p.status)).length;
   const aba = C.tela === 'enviado' ? 'pedidos' : C.tela;
   const it = [['cardapio', 'Cardápio', 'cookie', 0], ['carrinho', 'Carrinho', 'bag', n], ['pedidos', anivOn() ? 'Pedidos' : 'Meus pedidos', 'list', ativos]];
-  if (anivOn()) it.push(['conta', 'Conta', 'user', C.anon === false && situacaoBrinde().ok && !cart.b ? 1 : 0]);
+  if (anivOn() || temGaveta() || logado()) it.push(['conta', 'Conta', 'user', C.anon === false && situacaoBrinde().ok && !cart.b ? 1 : 0]);
   $('#tabs').innerHTML = it.map(([k, l, i, b]) => `<button data-act="ir" data-t="${k}" ${aba === k ? 'aria-current="page"' : ''}><span class="nav-ico">${ic(i)}${b ? `<span class="badge">${b}</span>` : ''}</span><span>${l}</span></button>`).join('');
 }
 function barraCarrinho() {
@@ -2156,8 +2265,11 @@ function tCarrinho() {
 }
 function blocoCupom(t) {
   const c = cart.cup;
-  if (!(C.loja && C.loja.temCupons) && !(c && c.d)) return '';   /* o campo só aparece quando a loja tem cupom valendo */
-  if (!c || !c.d) return `<section class="fs cup3"><h3>Cupom</h3><div class="cup-in"><input id="d-cupom" value="${esc(C.cupDig != null ? C.cupDig : (c && c.digitado) || '')}" placeholder="Tem um código? Digite aqui" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"><button class="btn" data-act="cupom-aplicar" ${C.cupBusca ? 'disabled' : ''}>${C.cupBusca ? 'Conferindo…' : 'Aplicar'}</button></div>${c && c.erro ? `<p class="cup-msg ruim">${esc(c.erro)}</p>` : ''}</section>`;
+  if (!(C.loja && C.loja.temCupons) && !(c && c.d) && !Object.keys(C.gaveta || {}).length && !pendGaveta()) return '';   /* o campo só aparece quando a loja tem cupom valendo */
+  const gv = Object.keys(C.gaveta || {}).filter(k => situacaoGaveta(k).ok), pend = !logado() && pendGaveta();
+  const daGaveta = gv.length ? `<div class="gav-mini">${gv.map(k => `<button class="gav-chip" data-act="gav-usar" data-id="${esc(k)}">${ic('tag')}<span><b>${esc(k)}</b>${esc((C.gavCup[k] || {}).descricao || '')}</span><em>Usar</em></button>`).join('')}</div>` : '';
+  const esperando = pend ? `<div class="cup-conta"><p class="cup-msg">Você tem o cupom <b>${esc(pend)}</b> esperando. Crie sua conta para guardar e usar.</p><button class="btn primary sm" data-act="gav-criar">${ic('user')} Criar conta</button></div>` : '';
+  if (!c || !c.d) return `<section class="fs cup3"><h3>Cupom</h3>${daGaveta}${esperando}<div class="cup-in"><input id="d-cupom" value="${esc(C.cupDig != null ? C.cupDig : (c && c.digitado) || '')}" placeholder="Tem um código? Digite aqui" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"><button class="btn" data-act="cupom-aplicar" ${C.cupBusca ? 'disabled' : ''}>${C.cupBusca ? 'Conferindo…' : 'Aplicar'}</button></div>${c && c.erro ? `<p class="cup-msg ruim">${esc(c.erro)}</p>` : ''}</section>`;
   const e = t.cup, cp = c.d;
   let msg = '';
   if (e.motivo) msg = `<p class="cup-msg ruim">${esc(e.motivo)}</p>`;
@@ -2359,6 +2471,12 @@ document.addEventListener('click', async e => {
       else { const m = motivoCupom(d); cart.cup = m ? { digitado: cod, erro: m } : { d, esc: {} }; if (!m) toast(`Cupom ${cod} aplicado`); }
       salvar(); render(); break; }
     case 'cupom-tirar': cart.cup = null; salvar(); render(); break;
+    case 'gav-criar': case 'gav-entrar': if (sheetEl) fecharSheet(); if (C.tela === 'carrinho') lerCampos(); C.contaGaveta = true; C.contaVolta = false; AC.modo = a === 'gav-criar' ? 'criar' : 'entrar'; C.tela = 'conta'; render(); $('#view').scrollTop = 0; break;
+    case 'gav-ver': if (sheetEl) fecharSheet(); C.tela = 'cardapio'; render(); break;
+    case 'gav-conta': if (sheetEl) fecharSheet(); C.tela = 'conta'; render(); $('#view').scrollTop = 0; break;
+    case 'gav-usar': { const k = b.dataset.id, d = C.gavCup[k]; if (!d) break; if (sheetEl) fecharSheet();
+      const m = motivoCupom(d); if (m) { toast(m); break; }
+      const vazio = !totais().n; cart.cup = { d, esc: {} }; salvar(); if (C.tela !== 'carrinho') C.tela = vazio ? 'cardapio' : 'carrinho'; render(); toast(`Cupom ${k} aplicado${vazio ? ': agora é só escolher os cookies' : ''}`); break; }
     case 'cupom-conta': lerCampos(); C.contaVolta = true; AC.modo = 'criar'; C.tela = 'conta'; render(); window.scrollTo(0, 0); break;
     case 'cupom-esc': { if (!cart.cup) break; const e0 = cart.cup.esc = cart.cup.esc || {}; const tot = +(cart.cup.d || {}).qtd || 1, ja = Object.values(e0).reduce((a, b) => a + b, 0), dd = +b.dataset.d;
       if (dd > 0 && (ja >= tot || sobra(id) <= 0)) break; e0[id] = Math.max(0, (e0[id] || 0) + dd); if (!e0[id]) delete e0[id]; salvar(); render(); break; }
