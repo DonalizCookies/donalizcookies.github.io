@@ -1171,6 +1171,9 @@ html[data-natal] .btn.primary:not(:disabled){background:linear-gradient(135deg,#
 .gav-chip em{font-style:normal;font-weight:800;color:var(--gold);font-size:14px}
 .cup-ok{flex-wrap:wrap}
 .cup-ok .cup-d{flex:1 1 140px}
+/* caixa travada (aviso do cupom): centralizada, só fecha no botão */
+.overlay.caixa3{align-items:center;justify-content:center;padding:20px}
+.overlay.caixa3 .sheet{border-radius:28px;max-width:420px;width:100%;margin:auto}
 
 </style>
 </head>
@@ -1547,15 +1550,16 @@ async function talvezLinkCupom() {
 function sheetGanhou(cod) {
   const d = C.gavCup[cod]; if (!d) return;
   const exi = (d.exigencias || []).filter(x => x !== 'só com cadastro' && x !== '1 por cliente');
-  abrirSheet(`<div class="ganhou3"><button class="icon-btn gh-x" data-act="fechar" aria-label="Fechar">${ic('x')}</button>
+  abrirSheet(`<div class="ganhou3">
     <div class="gh-ic">${ic('gift')}</div><span class="gh-eti">Você ganhou um cupom</span>
     <h2>${esc(d.descricao || 'Desconto especial')}</h2>
     <div class="gh-cod">${ic('tag')}<b>${esc(cod)}</b></div>
     ${logado() ? `<p>Ele já está guardado na <b>sua gaveta de cupons</b>. É só usar no carrinho. Vale uma vez.</p>${exi.length ? `<p class="gh-reg">${esc(exi.join(' · '))}</p>` : ''}
-      <div class="gh-bt"><button class="btn primary" data-act="gav-ver">${ic('bag')} Ver o cardápio</button><button class="btn ghost" data-act="gav-conta">Abrir minha gaveta</button></div>`
+      <div class="gh-bt"><button class="btn primary" data-act="gav-ok">${ic('check')} Entendi</button><button class="btn ghost" data-act="gav-conta">Abrir minha gaveta</button></div>`
     : `<p>Para usar, <b>crie sua conta</b> no site (leva 1 minuto). O cupom fica guardado na sua <b>gaveta de cupons</b> e pode ser usado <b>uma vez</b>.</p>${exi.length ? `<p class="gh-reg">${esc(exi.join(' · '))}</p>` : ''}
-      <div class="gh-bt"><button class="btn primary" data-act="gav-criar">${ic('user')} Criar conta e guardar o cupom</button><button class="btn ghost" data-act="gav-entrar">Já tenho conta</button><button class="btn ghost sm" data-act="fechar">Agora não</button></div>`}
-  </div>`);
+      <div class="gh-bt"><button class="btn primary" data-act="gav-ok">${ic('check')} Entendi</button><button class="btn ghost" data-act="gav-criar">${ic('user')} Criar minha conta agora</button></div>
+      <p class="gh-reg">Se preferir criar depois, o cupom fica esperando em “Conta”.</p>`}
+  </div>`, false, true);
   if (typeof confeteFesta === 'function') try { confeteFesta(); } catch (e) { }
 }
 /* cookies grátis do cupom: sabor fixo ou os que o cliente escolheu */
@@ -2408,11 +2412,13 @@ function tPedidos() {
 
 /* ---------- janelas ---------- */
 let sheetEl = null;
-function abrirSheet(html, manter) {
+/* trava: só fecha pelos botões da própria caixa (não fecha tocando fora nem com Esc) */
+function abrirSheet(html, manter, trava) {
   const troca = !!sheetEl; if (sheetEl) sheetEl.remove();
-  sheetEl = document.createElement('div'); sheetEl.className = 'overlay' + (troca && manter ? ' troca' : '');
-  sheetEl.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
-  sheetEl.addEventListener('click', e => { if (e.target === sheetEl) fecharSheet(); });
+  sheetEl = document.createElement('div'); sheetEl.className = 'overlay' + (troca && manter ? ' troca' : '') + (trava ? ' caixa3' : '');
+  if (trava) sheetEl.dataset.trava = '1';
+  sheetEl.innerHTML = `<div class="sheet" role="${trava ? 'alertdialog' : 'dialog'}" aria-modal="true">${html}</div>`;
+  sheetEl.addEventListener('click', e => { if (e.target === sheetEl && !sheetEl.dataset.trava) fecharSheet(); });
   document.body.appendChild(sheetEl);
 }
 function fecharSheet() { if (!sheetEl) return; const el = sheetEl; sheetEl = null; PK = null; el.classList.add('saindo'); setTimeout(() => el.remove(), REDUZ ? 0 : 220); }
@@ -2473,6 +2479,7 @@ document.addEventListener('click', async e => {
     case 'cupom-tirar': cart.cup = null; salvar(); render(); break;
     case 'gav-criar': case 'gav-entrar': if (sheetEl) fecharSheet(); if (C.tela === 'carrinho') lerCampos(); C.contaGaveta = true; C.contaVolta = false; AC.modo = a === 'gav-criar' ? 'criar' : 'entrar'; C.tela = 'conta'; render(); $('#view').scrollTop = 0; break;
     case 'gav-ver': if (sheetEl) fecharSheet(); C.tela = 'cardapio'; render(); break;
+    case 'gav-ok': if (sheetEl) fecharSheet(); break;
     case 'gav-conta': if (sheetEl) fecharSheet(); C.tela = 'conta'; render(); $('#view').scrollTop = 0; break;
     case 'gav-usar': { const k = b.dataset.id, d = C.gavCup[k]; if (!d) break; if (sheetEl) fecharSheet();
       const m = motivoCupom(d); if (m) { toast(m); break; }
@@ -2520,7 +2527,7 @@ document.addEventListener('input', e => { const k = e.target.dataset && e.target
 document.addEventListener('change', e => {
   if (e.target.id === 'd-bairro') { lerCampos(); const v = e.target.value; ck.bairroOutro = v === '__outro'; dados.bairro = ck.bairroOutro ? '' : v; salvar(); render(); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetEl) fecharSheet(); const t = e.target.closest && e.target.closest('[data-act="ficha"][role="button"]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sheetSabor(t.dataset.id); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetEl && !sheetEl.dataset.trava) fecharSheet(); const t = e.target.closest && e.target.closest('[data-act="ficha"][role="button"]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sheetSabor(t.dataset.id); } });
 render();
 iniciar();
 /* link direto para a política: donalizcookies.github.io/#privacidade */
