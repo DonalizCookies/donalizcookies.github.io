@@ -556,6 +556,112 @@ nav.tabs{grid-area:nav;box-shadow:0 -6px 20px rgba(58,28,16,.06)}
 :root[data-theme=dark] .aniv-st.pode{background:#4a3410;color:#f2c879}
 :root[data-theme=dark] .aniv-st.resgatou{background:#17402a;color:#9fe0b4}
 
+/* ===== Revisão de design do app (28/11/2026) ===== */
+/* Ajustes em seções */
+.aj-lista{display:flex;flex-direction:column;gap:12px}
+.aj-sec{padding:0;overflow:hidden}
+.aj-sec>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:64px;cursor:pointer}
+.aj-sec>summary::-webkit-details-marker{display:none}
+.aj-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.aj-ic svg{width:20px;height:20px}
+.aj-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.aj-tx b{font:800 16px var(--f-display)}
+.aj-tx small{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aj-seta svg{width:20px;height:20px;color:var(--muted);transition:transform .2s}
+.aj-sec[open] .aj-seta svg{transform:rotate(180deg)}
+.aj-corpo{display:flex;flex-direction:column;gap:12px;padding:4px 16px 16px;border-top:1px solid var(--line)}
+.aj-corpo>:first-child{margin-top:12px}
+/* linha com chave liga/desliga */
+.sw-row{display:flex;align-items:center;gap:14px;min-height:56px;padding:10px 12px;border-radius:14px;background:var(--surface-2);cursor:pointer}
+.sw-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sw-tx b{font-size:15px}
+.sw-tx small{font-size:13px;color:var(--muted);line-height:1.35}
+/* Início: vendas em largura total, gráfico com os dias */
+@media (max-width:859px){
+  .kpis3{grid-template-columns:1fr 1fr}
+  .kpis3 .kbig{grid-column:1/-1;grid-row:auto}
+  .kpis3 .tile:last-child{grid-column:1/-1}
+}
+.spark3{height:84px;gap:8px;padding-top:14px}
+.spark3 .d{flex:1;display:flex;flex-direction:column;align-items:stretch;gap:5px;height:100%}
+.spark3 .d .b{flex:1;position:relative;display:block}
+.spark3 .d i{position:absolute;left:0;right:0;bottom:0;border-radius:5px 5px 2px 2px;background:rgba(229,154,69,.35);min-height:3px}
+.spark3 .d.on i{background:var(--mel)}
+.spark3 .d em{font:700 11px var(--f-body);font-style:normal;text-align:center;color:var(--hero-sub)}
+.spark3 .d.on em{color:var(--mel)}
+/* botão flutuante: encolhe para só "+" ao rolar, e a lista ganha espaço no fim */
+.fab{transition:padding .2s,border-radius .2s,width .2s}
+.fab svg{width:20px;height:20px}
+.fab.mini{width:56px;height:56px;min-height:56px;padding:0;border-radius:18px;justify-content:center}
+.fab.mini span{display:none}
+main:has(.fab){padding-bottom:150px}
+/* Pedidos: filtros que cabem na tela + menu */
+.chips.wrap3{flex-wrap:wrap;overflow:visible}
+.filtros3{display:flex;flex-direction:column;gap:6px}
+.filtros3 .li{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.filtros3 .li[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.filtros3 .t{flex:1;font-weight:700}
+.filtros3 .n{font-weight:800;color:var(--muted)}
+.filtros3 svg{width:18px;height:18px;color:var(--accent)}
+/* card do pedido: botão sempre no canto direito */
+.ped-foot{display:flex;align-items:flex-end;gap:10px}
+.ped-foot .pills3{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px}
+.ped-foot>.btn{flex:none}
+/* Estoque: linha compacta por sabor */
+.est-row{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.est-row:first-child{border-top:0}
+.sr-top{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:48px}
+.sr-top .sab-img{width:40px;height:40px;flex:none}
+.sr-tx{flex:1;min-width:0}
+.sr-tx .t{font-weight:700;font-size:15px}
+.sr-tx .s{font-size:12.5px;color:var(--muted)}
+.sr-tx .pl{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.sr-tx .pl:empty{display:none}
+.sr-tx .pl .pill{font-size:11px;padding:2px 8px}
+.sr-disp{display:flex;flex-direction:column;align-items:center;min-width:44px;line-height:1}
+.sr-disp b{font:800 22px var(--f-display);font-variant-numeric:tabular-nums}
+.sr-disp span{font-size:11px;font-weight:700;color:var(--muted);margin-top:2px}
+.sr-disp.good b{color:var(--ok)}.sr-disp.warn b{color:var(--warn)}.sr-disp.bad b{color:var(--bad)}
+.sr-add{width:44px;height:44px;border-radius:14px;flex:none}
+.sr-add svg{width:20px;height:20px}
+.est-row .track3{height:6px}
+.sr-det{display:flex;flex-direction:column;gap:8px;padding:4px 0 2px}
+.est-row.open{background:linear-gradient(var(--surface-2),var(--surface-2)) no-repeat;background-size:100% 100%;margin:0 -12px;padding:10px 12px;border-radius:14px}
+/* semana: dois botões do mesmo tamanho */
+.week-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.week-acts .btn{justify-content:center;min-height:48px}
+/* alvos de toque de pelo menos 44px */
+.btn.sm{min-height:44px}
+.chips button{min-height:44px;display:inline-flex;align-items:center}
+.chips button svg{width:15px;height:15px;margin-right:5px}
+.icon-btn{min-width:44px;min-height:44px}
+.seg button{min-height:44px}
+/* contraste AA no tema claro */
+:root:not([data-theme="dark"]){--muted:#735646}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#b39b88}}
+:root[data-theme="dark"]{--muted:#b39b88}
+.pill.warn{color:#8a4b00}
+:root[data-theme="dark"] .pill.warn{color:inherit}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pill.warn{color:inherit}}
+/* avisos em creme com detalhe laranja (no lugar do azul) */
+.banner.nota3{background:var(--surface-2);color:var(--ink);border-left:4px solid var(--mel)}
+.chips button.so-ic{width:44px;padding:0;justify-content:center}
+.chips button.so-ic svg{margin:0;width:18px;height:18px}
+.chips.wrap3{gap:6px}
+.chips.wrap3 button{padding:0 12px}
+.check-row .cbox{width:44px;height:44px;border-radius:12px}
+.week-acts .btn{min-width:0;padding:0 10px;font-size:14px;gap:6px;white-space:nowrap}
+.week-acts .btn svg{width:17px;height:17px;flex:none}
+/* Ajustes: dias da semana de retirada e entrega */
+.dias3{display:flex;flex-direction:column;gap:8px}
+.dia3{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:var(--surface-2)}
+.dia3>b{font:800 15px var(--f-display)}
+.op3{display:grid;grid-template-columns:auto 64px minmax(0,1fr);align-items:center;gap:10px;min-height:44px}
+.op3 .nm{font-size:14px;font-weight:700}
+.op3 input:not([type=checkbox]){min-height:44px;width:100%}
+.op3:has(input[type=checkbox]:not(:checked)) .nm,.op3:has(input[type=checkbox]:not(:checked)) input:not([type=checkbox]){opacity:.5}
+.op3 input:not([type=checkbox]){border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px;font:inherit;font-size:15px;color:var(--ink)}
+.op3 input:not([type=checkbox]):focus{outline:2px solid var(--accent);outline-offset:1px}
+
 /* ===== App do cliente ===== */
 #app{display:flex;flex-direction:column;height:100%}
 #app .topbar{position:relative;z-index:5}
@@ -1176,8 +1282,23 @@ function natalFaixas(d) {
   const r = natalRegra(); if (r.horarios.length) return r.horarios;
   const L = C.loja || {}; const proprio = (L.retirada || {})[dow(d)] || [];
   if (proprio.length) return proprio;
-  const todas = []; [4, 5, 6].forEach(k => ((L.retirada || {})[k] || []).forEach(f => { if (!todas.includes(f)) todas.push(f); }));
+  const todas = []; [0, 1, 2, 3, 4, 5, 6].forEach(k => ((L.retirada || {})[k] || []).forEach(f => { if (!todas.includes(f)) todas.push(f); }));
   return todas;
+}
+/* "Retiradas de quinta a sábado · entregas sex e sáb", montado com os dias liberados no app */
+const DIA_C = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], DIA_L = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+function listaDias(m) {
+  const ds = [1, 2, 3, 4, 5, 6, 0].filter(k => ((m || {})[k] || []).length);
+  if (!ds.length) return '';
+  const seq = ds.every((k, i) => !i || k === (ds[i - 1] + 1) % 7);
+  if (ds.length >= 3 && seq) return `de ${DIA_L[ds[0]]} a ${DIA_L[ds[ds.length - 1]]}`;
+  if (ds.length === 1) return `${ds[0] === 0 || ds[0] === 6 ? 'no' : 'na'} ${DIA_L[ds[0]]}`;
+  return ds.map(k => DIA_C[k]).join(', ').replace(/, ([^,]*)$/, ' e $1');
+}
+function textoDias() {
+  const L = C.loja || {}, r = listaDias(L.retirada), e = listaDias(L.entrega);
+  if (r && r === e) return `Entregas e retiradas ${r}`;
+  return [r && `Retiradas ${r}`, e && `entregas ${e}`].filter(Boolean).join(' · ').replace(/^e/, 'E') || 'Pedidos com um dia de antecedência';
 }
 function datasDisponiveis() {
   const L = C.loja; if (!L) return [];
@@ -1193,7 +1314,7 @@ function datasDisponiveis() {
   /* regra da loja: nada de pedir e receber no mesmo dia; retirada e entrega só a partir do dia seguinte */
   let d = addDays(hoje, corte ? 1 : 2);
   for (let i = 0; i < 21 && out.length < 6; i++, d = addDays(d, 1)) {
-    const k = dow(d); if (![4, 5, 6].includes(k) || (L.fechadas || []).includes(d)) continue;
+    const k = dow(d); if ((L.fechadas || []).includes(d)) continue;   /* os dias liberados vêm do app (dia sem horário = fechado) */
     const ret = (L.retirada || {})[k] || [], ent = (L.entrega || {})[k] || [];
     if ((ck.tipo === 'retirada' ? ret : ent).length) out.push(d);
   }
@@ -1746,7 +1867,7 @@ function heroHtml() {
   const L = C.loja; const aberto = podePedir();
   const nt = natalOn();
   return `<section class="hero3">${nt ? CAPA_NEVE : ''}<div class="glow" aria-hidden="true"></div>${nt ? `<span class="hk3" aria-hidden="true"><img src="${BRAND.hero}" alt="">${GORRAO}</span>` : `<img class="hero-ck" src="${BRAND.hero}" alt="" aria-hidden="true">`}
-    ${emSemanaAniv() ? `<h1>Feliz aniversário<span>${esc(primNome())}!</span></h1><p>Esta semana é sua.</p><button class="ouvir3" data-act="parabens">${ic('nota')} Ouvir os parabéns</button>${BALOES}` : nt ? `<h1>Natal Dona Liz<span>feito para presentear</span></h1><p>${natalAviso()}</p>` : `<h1>Cookies da semana<span>saindo do forno</span></h1><p>Entregas e retiradas de quinta a sábado</p>`}</section>`;
+    ${emSemanaAniv() ? `<h1>Feliz aniversário<span>${esc(primNome())}!</span></h1><p>Esta semana é sua.</p><button class="ouvir3" data-act="parabens">${ic('nota')} Ouvir os parabéns</button>${BALOES}` : nt ? `<h1>Natal Dona Liz<span>feito para presentear</span></h1><p>${natalAviso()}</p>` : `<h1>Cookies da semana<span>saindo do forno</span></h1><p>${textoDias()}</p>`}</section>`;
 }
 function tCardapio() {
   if (C.erroLoja) return `${heroHtml()}<div class="card empty"><strong>Ops!</strong>${esc(C.erroLoja)}</div>`;
