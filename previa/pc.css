@@ -79,6 +79,7 @@
 .tl>.v,.tl .pm{position:relative;z-index:1}
 .tl .fo{translate:var(--fx,0px) var(--fy,0px);transition:transform .5s var(--mola),translate .25s ease-out}
 .tl .ab:hover .fo,.tl .ab:focus-visible .fo{transform:translateY(-7%) scale(.94) rotate(-3deg)}
+.tl.app .fo,.tl.app .ab:hover .fo,.tl.app .ab:focus-visible .fo{transform:none;translate:none}.tl.app .ab:hover .fo img{scale:1.25}
 .tl .ds{display:block;position:absolute;left:0;right:0;bottom:0;padding:70px 16px 74px;font-size:15.5px;line-height:1.4;font-weight:500;color:var(--t);background:linear-gradient(transparent,var(--b) 40%);opacity:0;transform:translateY(14px);transition:opacity .25s,transform .45s var(--sai);pointer-events:none}
 .tl .ab:hover .ds,.tl .ab:focus-visible .ds{opacity:1;transform:none}.tl .pou{bottom:66px;transition:opacity .2s}.tl .ab:hover .pou,.tl .ab:focus-visible .pou{opacity:0}
 .tl>.v{font-size:20px}.tl .pm button{transition:transform .25s var(--mola),background-color .2s,opacity .2s}.tl .mais:hover{transform:scale(1.08)}
@@ -146,7 +147,7 @@
 .cbo .tv b{transition:transform .8s var(--sai) calc(var(--k,0)*90ms),clip-path .8s var(--sai) calc(var(--k,0)*90ms);clip-path:inset(-12% -6% -12% -6%)}.cbo .tv b:nth-child(2){--k:1}.cbo .tv b:nth-child(3){--k:2}.cbo .tv b:nth-child(4){--k:3}
 .cbo.espera .tv b{transform:translateY(70%);clip-path:inset(-12% -6% 88% -6%)}
 .cbo .cbi{transition:opacity .5s .25s,transform .8s var(--sai) .25s}.cbo.espera .cbi{opacity:0;transform:translateY(26px)}
-.tl .fo img{transition:transform .7s var(--mola) calc(var(--i,0)*70ms)}.tl.espera .fo img{transform:translateY(34%) scale(.62) rotate(-14deg)}
+.tl .fo img{transition:transform .7s var(--mola) calc(var(--i,0)*70ms)}.tl.espera .fo img{transform:translateY(34%) scale(.62) rotate(-14deg)}.tl.app .fo img{transition:scale .7s var(--sai) calc(var(--i,0)*70ms)}.tl.app.espera .fo img{transform:none;scale:1.5}.tl.app .ab:hover .fo img{transition-delay:0s}
 .anvt{transition:opacity .5s,transform .8s var(--sai)}
 }
 /* monitor grande */
