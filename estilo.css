@@ -165,7 +165,7 @@ a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}a{col
 .tl .fo img{filter:drop-shadow(0 9px 9px rgba(24,6,0,.34))}.tl .fo:not(:has(img[src*="-med"])) img{width:92%}
 @media(hover:hover){.tl .ab:hover .fo{transform:rotate(-4deg) scale(1.05)}}.tl .ab:active .fo{transform:scale(.96)}
 .tl.app .ab{padding:0 0 8px;grid-template-rows:auto auto auto;align-content:start;gap:12px}.tl.app .fo{order:-1;margin:0}.tl.app .fo:not(:has(img[src*="-med"])) img,.tl.app .fo img{width:100%;aspect-ratio:1;object-fit:cover;filter:none}.tl.app .tv{padding:0 14px;zoom:.86}/* leve zoom: corta o título das artes e mantém o cookie inteiro */
-.tl.app .fo{overflow:hidden}.tl.app .fo img{scale:1.17;transform-origin:50% 100%;transition:scale .6s var(--sai)}.tl.app .ab:hover .fo,.tl.app .ab:active .fo{transform:none}
+.tl.app .fo{overflow:hidden}.tl.app .fo img{object-position:50% 64%;scale:1.17;transform-origin:50% 100%;transition:scale .6s var(--sai)}.tl.app .ab:hover .fo,.tl.app .ab:active .fo{transform:none}
 .tl.app .pou{position:static;justify-self:start;margin:-3px 0 0 14px}
 .pou{position:absolute;left:14px;bottom:62px;font:400 23px/1 var(--mao);color:var(--t);transform:rotate(-4deg);text-shadow:0 0 9px var(--b),0 0 9px var(--b),0 0 4px var(--b)}
 .tl>.v{grid-area:2/1;align-self:center;padding:0 0 13px 15px;font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.1;transition:opacity .2s}.tl>.v s{display:block;font-size:14.5px;letter-spacing:0}
