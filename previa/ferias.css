@@ -1,0 +1,31 @@
+/* modo férias */
+#ferias{position:fixed;inset:0;z-index:26;overflow:hidden;background:linear-gradient(#1a8c9b,#9fdccc 38%,#ffe2a7 40%,#22a9b0 41%,#8fe6d8 62%,#e6b06c 64%);color:#3a1a0d;font-family:var(--sans,var(--f-body,"Open Sans",system-ui,sans-serif))}
+:where(#ferias) :where(p,h1){margin:0}:where(#ferias) :where(button){border:0;background:none;color:inherit;cursor:pointer}:where(#ferias) *{box-sizing:border-box}
+.de-ferias,.de-ferias body{overflow:hidden!important}
+#ferias[hidden]{display:none}
+#ferias canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.fer-topo{position:absolute;left:0;right:0;top:0;padding:6px 14px;color:#4a1d0b;pointer-events:none}
+.fer-topo svg,.fer-topo img{width:42px;height:42px;object-fit:contain}
+/* pé da tela: fundo liso e claro, para o recado ler fácil */
+.fer-pe{position:absolute;left:0;right:0;bottom:0;color:#3a1606;pointer-events:none}
+.fer-onda{display:block;width:100%;height:26px;margin-bottom:-1px;fill:#fff8ea}
+.fer-tx{display:grid;justify-items:center;text-align:center;gap:4px;padding:2px 14px calc(6px + env(safe-area-inset-bottom));background:#fff8ea}
+.fer-tx>*,.fer-ac>*{pointer-events:auto}
+.fer-tx h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);outline:0}
+.fer-v{font-weight:800;font-size:clamp(27px,7.6vw,36px);line-height:1.15;letter-spacing:-.02em;color:#3a1606}.fer-v b{font-weight:800;color:#a8480a}
+.fer-r{font-weight:500;font-size:17px;line-height:1.35;color:#3a1606;max-width:36ch;text-wrap:balance}
+.fer-ac{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:6px;width:100%;max-width:372px}
+.fer-ac a,.fer-ac button{min-height:44px;display:inline-flex;align-items:center;padding:0 clamp(5px,2.3vw,11px);white-space:nowrap;font-family:inherit;font-weight:700;font-size:clamp(14px,4.15vw,16px);color:#3a1606;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:#c9701c}
+.fer-ac .fer-bt{flex:0 0 100%;justify-content:center;max-width:320px;padding:0 22px;border-radius:15px;background:#4a1d0b;color:#fff8ea;text-decoration:none;min-height:50px;font-size:17px;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}.fer-ac .fer-bt:active{transform:scale(.97)}
+.fer-fala{position:absolute;left:0;top:0;margin:0;max-width:min(330px,88vw);width:max-content;padding:11px 16px 12px;border-radius:16px;background:#fff8ea;color:#3a1606;font-weight:700;font-size:16.5px;line-height:1.28;text-align:center;box-shadow:0 10px 26px -8px rgba(40,18,4,.5);opacity:0;scale:.7;transform-origin:var(--bico,50%) 100%;transition:opacity .16s,scale .3s cubic-bezier(.3,1.5,.5,1);pointer-events:none;will-change:transform}
+.fer-fala::after{content:"";position:absolute;left:var(--bico,50%);top:calc(100% - 1px);margin-left:-9px;border:9px solid transparent;border-top-color:#fff8ea;border-bottom:0}
+.fer-fala.ve{opacity:1;scale:1}
+.fer-cont{position:absolute;left:0;top:0;font-weight:800;font-size:44px;line-height:1;color:#fff8ea;-webkit-text-stroke:7px #4a1d0b;paint-order:stroke fill;opacity:0;pointer-events:none}.fer-cont.ve{opacity:1}
+/* sem 3D: a mesma praia em foto e o título em texto */
+#ferias.sem3d-f{background:#e6b06c url(img/ferias.webp) 50% 0/cover no-repeat}@media(min-aspect-ratio:82/100){#ferias.sem3d-f{background-image:url(img/ferias-w.webp);background-position:50% 100%}}#ferias.sem3d-f canvas,#ferias.sem3d-f .fer-bt{display:none}
+.calmo #ferias .fer-bt{display:none}
+@media(min-aspect-ratio:82/100){.fer-onda{display:none}.fer-pe{left:4vw;right:auto;bottom:4vh;width:max-content;max-width:min(520px,38vw)}.fer-tx{justify-items:start;text-align:left;padding:22px 26px 14px;border-radius:24px;box-shadow:0 18px 40px -18px rgba(60,26,4,.55)}.fer-v{font-size:clamp(27px,2.7vw,40px)}.fer-r{font-size:clamp(17px,1.35vw,19px)}.fer-ac{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;width:auto;max-width:none}.fer-ac .fer-bt{grid-column:1/-1;justify-self:start}.fer-ac>:not(.fer-bt){padding:0 9px;margin:0 6px 0 -9px}.fer-topo{padding:14px 24px}.fer-topo svg{width:54px;height:54px}}
+@media(min-aspect-ratio:82/100) and (min-width:1600px) and (min-height:760px){.fer-pe{max-width:min(720px,40vw)}.fer-tx{padding:32px 38px 20px;border-radius:30px;gap:8px}.fer-v{font-size:clamp(46px,2.9vw,64px)}.fer-r{font-size:clamp(22px,1.35vw,28px)}.fer-ac{margin-top:14px}.fer-ac a,.fer-ac button{font-size:20px;min-height:52px}.fer-ac .fer-bt{font-size:21px;min-height:62px;padding:0 32px;border-radius:18px}.fer-fala{font-size:22px}.fer-topo svg{width:72px;height:72px}}
+@media(min-aspect-ratio:82/100) and (max-width:1199px){.fer-pe{left:3vw}.fer-tx{padding:18px 20px 10px}.fer-v{font-size:25px}}
+@media(max-height:520px){.fer-pe{bottom:8px;max-width:46vw}.fer-tx{padding:10px 16px 4px;border-radius:18px;gap:0}.fer-r{display:none}.fer-v{font-size:23px}.fer-ac{margin-top:7px}.fer-ac .fer-bt{min-height:44px}.fer-ac>:not(.fer-bt){padding:0 7px;margin:0 6px 0 -7px;font-size:15px}.fer-topo{display:none}}
+.de-ferias #teste{z-index:28}
