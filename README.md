@@ -18,4 +18,4 @@ Cada envio para a branch `main` publica a página de novo pelo GitHub Actions.
 - `index.html` carrega os arquivos soltos da raiz: `regras.js` (contas, estoque, cupons, envio), `telas.js` (desenho das telas),
   `site.js`/`cena.js`/`caixa.js` (abertura, sabores e caixas em 3D), `pc.css`/`pc.js` (só computador), `ferias.js` (praia do modo férias).
 - `firebase.js`, `three.min.js` e as fontes ficam no próprio site: nada é buscado de outros endereços além do Firebase.
-- Para voltar ao site antigo: `git checkout site-antigo -- index.html` e enviar para a `main`.
+- Para voltar ao site antigo: `git checkout 31d01f0 -- index.html` e enviar para a `main`.
