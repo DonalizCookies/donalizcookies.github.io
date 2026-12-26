@@ -93,7 +93,7 @@ const wdShort = iso => new Date(iso + 'T12:00').toLocaleDateString('pt-BR', { we
 const plural = (n, s, p) => `${n} ${n === 1 ? s : (p || s + 's')}`;
 const pad = n => String(n || 0).padStart(4, '0');
 const round2 = v => Math.round(v * 100) / 100;
-const REDUZ = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REDUZ = !!window.SEM_MOV;
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); }
 const ICON = {
@@ -1077,7 +1077,7 @@ document.addEventListener('click', async e => {
     case 'excluir-conta': await excluirConta(); break;
     case 'limpar-local': if (!await ask('Apagar os dados deste aparelho?', 'Saem a sua caixa, seu nome e WhatsApp guardados neste navegador. Seus pedidos continuam na loja.', 'Apagar')) break;
       cart.s = {}; cart.c = []; cart.b = null; dados.nome = ''; dados.telefone = ''; dados.endereco = ''; dados.bairro = ''; salvar();
-      try { ['dl_fotos', 'dl_festa_som', 'dl_natal_mudo', 'dl_clima', 'dl_abre_ms', 'dl_ferias_bola', 'dl_cup_pend'].forEach(k => localStorage.removeItem(k)); } catch (_) { }
+      try { ['dl_fotos', 'dl_festa_som', 'dl_natal_mudo', 'dl_clima', 'dl_mov', 'dl_abre_ms', 'dl_ferias_bola', 'dl_cup_pend'].forEach(k => localStorage.removeItem(k)); } catch (_) { }
       fecharSheet(); render(); toast('Dados deste aparelho apagados.'); break;
     case 'brm': cart.b = null; salvar(); render(); break;
     case 'brinde': sheetBrinde(); break;

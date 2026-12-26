@@ -20,7 +20,7 @@ const suave = t => t * t * (3 - 2 * t);
 const trecho = (t, a, b) => prende((t - a) / (b - a));           // parte de uma transição
 const freia = t => 1 - Math.pow(1 - t, 3.4);                      // chega e assenta
 const quica = t => { const c = 1.35; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
-const CALMO = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const CALMO = !!window.SEM_MOV;
 const TOQUE = matchMedia('(hover:none) and (pointer:coarse)').matches;
 let DEST = [], N = 0, P = [], elos = [];
 const raiz = document.documentElement; if (CALMO) raiz.classList.add('calmo'); if (TOQUE) raiz.classList.add('toque');
@@ -141,6 +141,7 @@ function interfaceTela(k, y) {
 /* barra de baixo: leva à caixa e, dentro dela, vira o botão de pedir enquanto o de verdade não aparece */
 let modoBarra = ''; const bEl = $('#barra');
 function barra() {
+  if (typeof nCaixa !== 'function') return;                       // telas.js ainda não chegou
   const n = nCaixa(), y = scrollY, h = innerHeight; let m = !n || base === 'enviado' || !podePedir() ? '' : y < M.caixa - h * .45 ? 'ver' : M.fechar - 26 > y + h ? 'pedir' : '';
   if (m !== modoBarra) { modoBarra = m; bEl.classList.toggle('on', !!m); bEl.classList.toggle('pedir', m === 'pedir'); if (m) bEl.querySelector('em').textContent = m === 'ver' ? 'Ver a caixa' : 'Continuar'; }
   if (m) { const tx = m === 'ver' ? (n === 1 ? '1 cookie' : n + ' cookies') : resumoEntrega(); if ($('#bQtd').textContent !== tx) $('#bQtd').textContent = tx; }

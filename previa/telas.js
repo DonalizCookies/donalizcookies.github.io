@@ -61,7 +61,7 @@ function render() {
   if (C.loja && !palcoOk) { palcoOk = true; montaPalco(C.loja.sabores.filter(s => !s.natal && s.max > 0 && ARTE[chaveFoto(s.nome)]).slice(0, 5)); largada(); }
   const foco = document.activeElement, linha = foco && foco.closest && foco.closest('#resumo li');
   P.forEach(T => morfa(T.in, compraDe(T.s)));
-  morfa($('.abre'), heroHtml()); morfa($('#menu'), menuHtml()); morfa($('#cardapio'), cardapioHtml());
+  morfa($('.abre'), heroHtml() + (CALMO && window.APARELHO_PARADO ? '<p class="mov" data-k="mov">As animações estão desligadas neste aparelho. <button data-tela="mov">Ver com animações</button></p>' : '')); morfa($('#menu'), menuHtml()); morfa($('#cardapio'), cardapioHtml());
   morfa($('#pedido'), !C.loja ? '<h2 id="cxTit" tabindex="-1">Sua caixa</h2>' : base === 'enviado' ? enviadoHtml() : caixaHtml());
   if (linha && !linha.isConnected) ($('#resumo .mais') || $('#cxTit')).focus({ preventScroll: true });
   if (naFolha()) { morfa($('#view'), C.tela === 'conta' ? (anivOn() ? `<div class="palcoF daConta" data-k="festaC" data-festa="${esc(nomeFesta())}" data-fixo></div>` : '') + tConta() : pedidosHtml()); $('#fTit').textContent = C.tela === 'conta' ? 'Minha conta' : 'Meus pedidos'; $('#folha').classList.toggle('comFesta', C.tela === 'conta' && anivOn()); $$('#folha nav button').forEach(b => { b.setAttribute('aria-current', b.dataset.t === C.tela); b.hidden = b.dataset.t === 'conta' && !temConta(); }); }
@@ -290,11 +290,12 @@ document.addEventListener('click', e => {
   if (b && b.dataset.act === 'sq' && antesDe) { const { id, q, r, foco, menos } = antesDe, dentro = b.closest('#pedido,.overlay'); if (!menos && !dentro && (cart.s[id] || 0) > q) voarCookie(srcSab(sabPub(id).nome), r); const ac = b.closest('.acao'); if (ac && foco) { if (!menos && b.classList.contains('bt')) ac.querySelector('.mais').focus({ preventScroll: true }); else if (menos && !cart.s[id]) ac.querySelector('.bt').focus({ preventScroll: true }); } if (menos && !cart.s[id] && b.closest('.tl')) b.closest('.pm').querySelector('.mais').focus({ preventScroll: true }); }
   if (b && b.dataset.act === 'ir' && C.tela === b.dataset.t && !naFolha()) navega(C.tela, C.tela);
   if (!t) return; const v = t.dataset.tela;
-  if (v === 'caixa') verCaixa(); else if (v === 'fechar-folha') { soFecha = true; C.tela = base === 'enviado' ? 'enviado' : 'cardapio'; render(); }
+  if (v === 'caixa') verCaixa(); else if (v === 'mov') { try { localStorage.setItem('dl_mov', CALMO ? '1' : '0'); sessionStorage.removeItem('dl_abre_padrao'); } catch (_) { } irY(0); location.reload(); } else if (v === 'fechar-folha') { soFecha = true; C.tela = base === 'enviado' ? 'enviado' : 'cardapio'; render(); }
   else if (v === 'lista') { ultAto = 'ir'; C.tela = 'cardapio'; render(); }
   else if (v === 'outra') { ultAto = 'ir'; C.tela = 'cardapio'; telaAnt = 'cardapio'; tampa(false); render(); CALMO ? irY(yDe($('#lista'))) : irSecao('lista'); }
   else if (v === 'recarregar') location.reload(); else if (v === 'soprar') { if (window.estudio) estudio.soprar(); } else if (v === 'chacoalhar') { if (window.estudio) estudio.chacoalha(); }
 });
+if (window.APARELHO_PARADO && !CALMO) $('#movPe').hidden = false;
 $('#barra').addEventListener('click', () => { if (modoBarra === 'ver') return verCaixa(); const f = faltando(); if (f) vaiCampo(f, true); else { const b = $('#fechar'), r = b.getBoundingClientRect(); irY(scrollY + r.bottom - innerHeight + 40, !CALMO); } });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !sheetEl && naFolha() && !document.querySelector('.overlay')) $('#folha [data-tela]').click(); });
 $('#folha').addEventListener('click', e => { if (e.target === e.currentTarget) $('#folha [data-tela]').click(); }); segura($('#folha'));

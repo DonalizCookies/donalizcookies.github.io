@@ -4,8 +4,11 @@
    férias: o cookie ganha óculos escuros e vai para a praia
    aniversário: o bolo é montado camada por camada, no lugar exato do bolo em 3D da festa
    Tudo se move por animações do navegador, que seguem lisas mesmo com o 3D sendo preparado. */
+/* aparelho com as animações desligadas (Windows, iPhone, Android): o site fica parado, a não ser que a pessoa peça para ver com animações */
+window.APARELHO_PARADO = matchMedia('(prefers-reduced-motion:reduce)').matches;
+window.SEM_MOV = APARELHO_PARADO && (() => { try { return localStorage.getItem('dl_mov') !== '1'; } catch (e) { return true; } })();
 (() => {
-  const EL = document.getElementById('abre'), PARADO = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const EL = document.getElementById('abre'), PARADO = window.SEM_MOV;
   const le = (g, k) => { try { return g().getItem(k); } catch (e) { return null; } }, poe = (g, k, v) => { try { g().setItem(k, v); } catch (e) { } }, L = () => localStorage, S = () => sessionStorage;
   const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const rel = () => document.timeline && document.timeline.currentTime || 0, espera = ms => new Promise(r => setTimeout(r, ms)), lim = (v, a, b) => Math.min(b, Math.max(a, v));
