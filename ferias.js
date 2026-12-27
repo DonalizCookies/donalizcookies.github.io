@@ -17,7 +17,7 @@
     el.querySelector('.fer-tx').innerHTML = `<h1 id="ferT" tabindex="-1">Estamos de férias</h1><p class="fer-v">${v ? `Voltamos <b>${escF(v)}</b>` : '<b>Voltamos em breve</b>'}</p><p class="fer-r">${recado ? escF(recado) : 'Os pedidos pelo site voltam junto com a gente.'}</p><div class="fer-ac">${PARADO && window.APARELHO_PARADO ? '<button type="button" class="fer-bt" data-tela="mov">Ver com animações</button>' : '<button type="button" class="fer-bt" data-fer="mexe">Cutucar o cookie</button>'}${wa ? `<a href="https://wa.me/${wa.length <= 11 ? '55' + wa : wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${D.pedidos ? '<button type="button" data-fer="pedidos">Meus pedidos</button>' : ''}<button type="button" data-act="privacidade">Privacidade</button></div>`;
   }
   const ordem = ['vira', 'espia', 'bebe']; let vezG = 0;
-  function fala(tx, ms = 2600) { if (!el) return; const b = el.querySelector('.fer-fala'); b.textContent = tx; b.classList.remove('some'); b.classList.add('ve'); clearTimeout(falaT); falaT = setTimeout(() => b.classList.remove('ve'), ms); }
+  function fala(tx, ms = 2600) { if (!el || !cena) return; const b = el.querySelector('.fer-fala'); b.textContent = tx; b.classList.remove('some'); b.classList.add('ve'); clearTimeout(falaT); falaT = setTimeout(() => b.classList.remove('ve'), ms); }
 
   /* ================= cena ================= */
   async function monta(cv) {
@@ -224,6 +224,8 @@
     el = document.createElement('section'); el.id = 'ferias'; el.setAttribute('aria-labelledby', 'ferT');
     el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="fer-topo"><svg viewBox="0 0 717 709" role="img" aria-label="Dona Liz"><use href="#marca" width="717" height="709"/></svg></div><p class="fer-fala" role="status"></p><span class="fer-cont" aria-hidden="true"></span><div class="fer-pe"><svg class="fer-onda" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46C180 6 330 14 520 46S880 92 1200 30V91H0Z"/></svg><div class="fer-tx"></div></div>`;
     const cv = el.querySelector('canvas'); cv.addEventListener('pointerdown', e => { if (!cena || PARADO || !pousou) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; age(alvoDe(x, y), x); });
+    /* o aparelho derrubou o 3D (pouca memória): entra a foto da mesma praia */
+    cv.addEventListener('webglcontextlost', () => { if (!on || !cena) return; cancelAnimationFrame(raf); raf = 0; cena = null; pousou = true; clearTimeout(falaT); el.querySelectorAll('.fer-fala,.fer-cont').forEach(x => x.classList.remove('ve')); semTresD(); });
     if (!TOQ) cv.addEventListener('pointermove', e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; if (cena && cena.W && pousou && !PARADO) cv.style.cursor = alvoDe(e.clientX, e.clientY) ? 'pointer' : ''; }, { passive: true });
     el.addEventListener('click', e => { const b = e.target.closest('[data-fer]'); if (!b) return; if (b.dataset.fer === 'mexe') age('cookie'); else if (b.dataset.fer === 'pedidos' && D.verPedidos) D.verPedidos(); });
     if (D.logo && !document.getElementById('marca')) { const i = new Image(); i.src = D.logo; i.alt = 'Dona Liz'; el.querySelector('.fer-topo svg').replaceWith(i); }
