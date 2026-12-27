@@ -58,7 +58,7 @@ function render() {
   if (C.tela === 'enviado' && C.loja && nCaixa()) C.tela = 'cardapio';                    // começou outra caixa
   if (C.tela === 'conta' && C.loja && !temConta()) C.tela = 'cardapio';
   if (!naFolha()) base = C.tela === 'enviado' ? 'enviado' : 'montar';
-  if (C.loja && !palcoOk) { palcoOk = true; montaPalco(C.loja.sabores.filter(s => !s.natal && s.max > 0 && ARTE[chaveFoto(s.nome)]).slice(0, 5)); largada(); }
+  if (C.loja && !palcoOk) { palcoOk = true; montaPalco(ordemPalco(C.loja.sabores)); largada(); }
   const foco = document.activeElement, linha = foco && foco.closest && foco.closest('#resumo li');
   P.forEach(T => morfa(T.in, compraDe(T.s)));
   morfa($('.abre'), heroHtml() + (CALMO && window.APARELHO_PARADO ? '<p class="mov" data-k="mov">As animações estão desligadas neste aparelho. <button data-tela="mov">Ver com animações</button></p>' : '')); morfa($('#menu'), menuHtml()); morfa($('#cardapio'), cardapioHtml());

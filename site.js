@@ -1,5 +1,5 @@
 /* Arte dos sabores que têm foto recortada. Nome, preço, texto e estoque vêm do cardápio (regras.js).
-   O palco mostra sozinho os sabores do cardápio que têm arte e estoque. */
+   O palco mostra os sabores do cardápio que têm arte, mesmo esgotados (ver ordemPalco). */
 const ARTE = {
   tradicional: { sil:['TRA','DI','CIO','NAL'], em:2.06, h:549, txt:'Massa de baunilha macia com gotas generosas de chocolate blend.',
     cor:{ l:'#5a2c17', b:'#3a1a0d', t:'#fbeedb', n:'#80401f', m:'#f6b75c', bt:'#f6b75c', btt:'#2b1006' }, notas:[['massa de baunilha',4,103,'M8 40C4 24 12 10 26 2',72,-46],['chocolate blend',50,116,'M20 42C30 30 26 14 14 2',62,-52]] },
@@ -36,6 +36,8 @@ const fichaCurta = s => { const app = String(s.descricao || '').trim(), t = app 
 /* migalhas: [x%, y%, tamanho, giro] em volta do cookie; as maiores ficam nas bordas */
 const MIG = [[6, 2, 46, 20], [91, 12, 34, -40], [-1, 80, 30, 70], [97, 76, 56, 15], [32, -15, 24, 120]];
 const carregaPainel = T => T && T.el.querySelectorAll('[data-src]').forEach(im => { im.src = im.dataset.src; delete im.dataset.src; if (im.decode) im.decode().catch(() => { }); });
+/* Tradicional sempre abre; depois os disponíveis e, no fim, os esgotados (cada grupo na ordem do cardápio) */
+const ordemPalco = L => { const peso = s => chaveFoto(s.nome) === 'tradicional' ? 0 : s.max > 0 ? 1 : 2; return L.filter(s => !s.natal && ARTE[chaveFoto(s.nome)]).sort((a, b) => peso(a) - peso(b)); };
 function montaPalco(lista) {
   DEST = lista; N = DEST.length;
   $('#paineis').innerHTML = DEST.map((s, i) => { const k0 = chaveFoto(s.nome), A = ARTE[k0], c = A.cor, foto = (k, x) => `<img class="${x}" data-src="img/${k0}-${k}.webp" alt="${k === 'a' ? `Cookie ${esc(s.nome)} partido ao meio` : ''}" width="900" height="${A.h}" decoding="async">`;
